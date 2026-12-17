@@ -1,0 +1,482 @@
+<x-app-layout>
+    <!-- Chart.js untuk Grafik Statistik Admin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    @php
+        // 1. Ambil seluruh data transaksi setor sampah & user
+        $allPickups = \App\Models\Pickup::with('user')
+            ->orderByDesc('created_at')
+            ->get();
+
+        $totalWarga = \App\Models\User::where('role', 'pribadi')->count();
+        $totalKurir = \App\Models\User::where('role', 'mitra_kurir')->count();
+        $totalKafe  = \App\Models\User::where('role', 'mitra_kafe')->count();
+
+        $completedPickups = $allPickups->whereIn('status', ['selesai', 'completed']);
+        $pendingPickups   = $allPickups->whereNotIn('status', ['selesai', 'completed', 'rejected', 'ditolak', 'cancelled']);
+
+        $totalWeightCompleted = $completedPickups->sum('estimated_weight');
+        $totalWeightAll       = $allPickups->sum('estimated_weight');
+
+        // 2. Hitung Total Emisi Karbon (CO2e) yang berhasil dicegah dari sampah selesai
+        $co2Factors = [
+            'plastik' => 2.5,
+            'kertas'  => 1.3,
+            'logam'   => 8.0,
+            'kaca'    => 0.8,
+        ];
+
+        $totalCo2Saved = 0;
+        $categoryWeights = [
+            'Plastik'         => 0,
+            'Kertas & Kardus' => 0,
+            'Logam & Kaleng'  => 0,
+            'Kaca'            => 0,
+        ];
+
+        foreach ($allPickups as $p) {
+            $type = strtolower($p->waste_type ?? '');
+            $w = (float) $p->estimated_weight;
+
+            if (str_contains($type, 'plastik')) {
+                $categoryWeights['Plastik'] += $w;
+                if (in_array($p->status, ['selesai', 'completed'])) $totalCo2Saved += $w * $co2Factors['plastik'];
+            } elseif (str_contains($type, 'kertas') || str_contains($type, 'kardus')) {
+                $categoryWeights['Kertas & Kardus'] += $w;
+                if (in_array($p->status, ['selesai', 'completed'])) $totalCo2Saved += $w * $co2Factors['kertas'];
+            } elseif (str_contains($type, 'logam') || str_contains($type, 'kaleng')) {
+                $categoryWeights['Logam & Kaleng'] += $w;
+                if (in_array($p->status, ['selesai', 'completed'])) $totalCo2Saved += $w * $co2Factors['logam'];
+            } else {
+                $categoryWeights['Kaca'] += $w;
+                if (in_array($p->status, ['selesai', 'completed'])) $totalCo2Saved += $w * $co2Factors['kaca'];
+            }
+        }
+
+        // 3. Sebaran 5 Zona Surabaya & Metode (Pickup vs Drop-off)
+        $zoneCounts = [
+            'Surabaya Barat'   => 0,
+            'Surabaya Pusat'   => 0,
+            'Surabaya Timur'   => 0,
+            'Surabaya Selatan' => 0,
+            'Surabaya Utara'   => 0,
+        ];
+        $dropoffCount = 0;
+        $pickupCount  = 0;
+
+        foreach ($allPickups as $p) {
+            $addr = strtolower($p->address ?? '');
+            if (str_starts_with($addr, '[drop-off')) {
+                $dropoffCount++;
+            } else {
+                $pickupCount++;
+            }
+
+            if (str_contains($addr, 'barat') || str_contains($addr, 'sambikerep') || str_contains($addr, 'lontar') || str_contains($addr, 'lakarsantri')) {
+                $zoneCounts['Surabaya Barat']++;
+            } elseif (str_contains($addr, 'timur') || str_contains($addr, 'sukolilo') || str_contains($addr, 'gubeng') || str_contains($addr, 'rungkut') || str_contains($addr, 'mulyorejo')) {
+                $zoneCounts['Surabaya Timur']++;
+            } elseif (str_contains($addr, 'selatan') || str_contains($addr, 'wonokromo') || str_contains($addr, 'gayungan') || str_contains($addr, 'ketintang') || str_contains($addr, 'wiyung')) {
+                $zoneCounts['Surabaya Selatan']++;
+            } elseif (str_contains($addr, 'utara') || str_contains($addr, 'kenjeran') || str_contains($addr, 'krembangan') || str_contains($addr, 'semampir') || str_contains($addr, 'bulak')) {
+                $zoneCounts['Surabaya Utara']++;
+            } else {
+                $zoneCounts['Surabaya Pusat']++;
+            }
+        }
+
+        // 4. Data Tren 7 Hari Terakhir untuk Grafik Garis/Batang
+        $dailyLabels = [];
+        $dailyWeights = [];
+        $dailyRequests = [];
+
+        for ($i = 6; $i >= 0; $i--) {
+            $date = now()->subDays($i);
+            $dateStr = $date->format('Y-m-d');
+            $dailyLabels[] = $date->translatedFormat('d M');
+
+            $dayItems = $allPickups->filter(function ($item) use ($dateStr) {
+                return $item->created_at && $item->created_at->format('Y-m-d') === $dateStr;
+            });
+
+            $dailyRequests[] = $dayItems->count();
+            $dailyWeights[]  = round($dayItems->sum('estimated_weight'), 1);
+        }
+    @endphp
+
+    <x-slot name="header">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-eco-dark text-eco-cream text-[11px] font-bold uppercase tracking-wider">
+                        🛡️ Pusat Kendali Admin
+                    </span>
+                    <span class="text-xs text-gray-500 font-semibold">Eco-Recycle Kota Surabaya</span>
+                </div>
+                <h2 class="font-heading font-extrabold text-2xl text-eco-dark mt-1 leading-tight">
+                    Analitik Setor Sampah & Monitoring Permintaan
+                </h2>
+            </div>
+
+            <div class="flex items-center gap-2.5 bg-white px-4 py-2.5 rounded-2xl border border-eco-sage/40 shadow-xs text-xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="font-bold text-eco-dark">Live Data:</span>
+                <span class="text-gray-600">{{ $allPickups->count() }} Total Transaksi Tercatat</span>
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="pt-4 pb-14 bg-eco-cream min-h-screen">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+
+            <!-- 1. KARTU KPI UTAMA -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Total Berat Selesai -->
+                <div class="bg-eco-dark text-white p-6 rounded-3xl shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-eco-sage">Sampah Terkelola</span>
+                        <span class="text-xl">♻️</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="font-heading font-extrabold text-3xl text-eco-cream">
+                            {{ number_format($totalWeightCompleted, 1) }} <span class="text-sm font-normal text-eco-sage">kg</span>
+                        </p>
+                        <p class="text-[11px] text-eco-cream/75 mt-1">
+                            Dari {{ number_format($totalWeightAll, 1) }} kg total pengajuan masuk
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Emisi Karbon Dicegah -->
+                <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Emisi Karbon Dicegah</span>
+                        <span class="text-xl">🌍</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="font-heading font-extrabold text-3xl text-eco-dark">
+                            {{ number_format($totalCo2Saved, 1) }} <span class="text-sm font-normal text-gray-500">kg CO₂e</span>
+                        </p>
+                        <p class="text-[11px] text-emerald-700 font-semibold mt-1">
+                            Setara ~{{ number_format($totalCo2Saved / 21, 1) }} pohon dewasa/thn
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Status Permintaan -->
+                <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Permintaan Customer</span>
+                        <span class="text-xl">📦</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="font-heading font-extrabold text-3xl text-eco-dark">
+                            {{ $allPickups->count() }} <span class="text-sm font-normal text-gray-500">Order</span>
+                        </p>
+                        <div class="flex items-center gap-2 mt-1 text-[11px] font-bold">
+                            <span class="text-emerald-700">✓ {{ $completedPickups->count() }} Selesai</span>
+                            <span class="text-gray-300">•</span>
+                            <span class="text-amber-700">⏳ {{ $pendingPickups->count() }} Antrean</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ekosistem Pengguna -->
+                <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Ekosistem Surabaya</span>
+                        <span class="text-xl">👥</span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="font-heading font-extrabold text-3xl text-eco-dark">
+                            {{ $totalWarga }} <span class="text-sm font-normal text-gray-500">Warga</span>
+                        </p>
+                        <p class="text-[11px] text-gray-500 font-semibold mt-1">
+                            {{ $totalKurir }} Armada Kurir • {{ $totalKafe }} Kafe Mitra
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. BARIS GRAFIK ANALITIK UTAMA -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                <!-- Grafik Tren Harian (2/3 Lebar) -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-heading font-bold text-lg text-eco-dark">
+                                📈 Tren Permintaan & Volume Setor Sampah (7 Hari Terakhir)
+                            </h3>
+                            <p class="text-xs text-gray-500">
+                                Perbandingan total berat sampah masuk (kg) dan frekuensi permintaan harian.
+                            </p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-eco-cream text-eco-dark text-xs font-bold">
+                            Pickup: {{ $pickupCount }} • Drop-off: {{ $dropoffCount }}
+                        </span>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Grafik Donat Komposisi Jenis Sampah (1/3 Lebar) -->
+                <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs flex flex-col justify-between min-w-0">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-eco-dark">
+                            🍩 Komposisi Kategori Sampah
+                        </h3>
+                        <p class="text-xs text-gray-500 mb-4">
+                            Proporsi berat (kg) berdasarkan jenis material.
+                        </p>
+                    </div>
+                    <div class="relative h-56 w-full flex items-center justify-center">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-gray-100 text-xs">
+                        @foreach ($categoryWeights as $catName => $catWeight)
+                            <div class="flex items-center justify-between bg-eco-cream/60 px-2.5 py-1.5 rounded-xl">
+                                <span class="text-gray-600 font-medium">{{ $catName }}</span>
+                                <span class="font-extrabold text-eco-dark">{{ number_format($catWeight, 1) }} kg</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. GRAFIK SEBARAN 5 ZONA SURABAYA & RINGKASAN PERFORMA -->
+            <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-eco-dark">
+                            🗺️ Distribusi Permintaan per Wilayah Surabaya
+                        </h3>
+                        <p class="text-xs text-gray-500">
+                            Pemantauan beban penjemputan di 5 zona operasional kurir Surabaya.
+                        </p>
+                    </div>
+                </div>
+                <div class="h-52 w-full">
+                    <canvas id="zoneChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 4. TABEL SELURUH PERMINTAAN CUSTOMER -->
+            <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-eco-dark">
+                            📋 Daftar Lengkap Permintaan Customer
+                        </h3>
+                        <p class="text-xs text-gray-500">
+                            Pantau detail warga, kategori sampah, berat, metode setor, dan status penyelesaian kurir.
+                        </p>
+                    </div>
+
+                    <!-- Filter & Pencarian Cepat -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <input type="text" id="adminSearchInput" placeholder="Cari nama warga / alamat..."
+                               class="rounded-xl border-gray-300 focus:border-eco-dark focus:ring-eco-dark text-xs py-2 px-3.5 w-56">
+
+                        <select id="adminStatusFilter"
+                                class="rounded-xl border-gray-300 focus:border-eco-dark focus:ring-eco-dark text-xs py-2 px-3 font-semibold text-eco-dark">
+                            <option value="all">Semua Status</option>
+                            <option value="pending">Menunggu / Proses</option>
+                            <option value="selesai">Selesai</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="adminRequestsTable">
+                        <thead>
+                            <tr class="border-b border-gray-200 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
+                                <th class="py-3 px-3">Tanggal</th>
+                                <th class="py-3 px-3">Customer</th>
+                                <th class="py-3 px-3">Metode & Lokasi</th>
+                                <th class="py-3 px-3">Kategori</th>
+                                <th class="py-3 px-3 text-right">Berat</th>
+                                <th class="py-3 px-3 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 text-xs">
+                            @forelse ($allPickups as $item)
+                                @php
+                                    $isDone = in_array($item->status, ['selesai', 'completed']);
+                                    $isDropoff = str_starts_with($item->address ?? '', '[DROP-OFF');
+                                @endphp
+                                <tr class="hover:bg-eco-cream/40 transition request-row"
+                                    data-status="{{ $isDone ? 'selesai' : 'pending' }}"
+                                    data-search="{{ strtolower(($item->user->name ?? '') . ' ' . $item->address . ' ' . $item->waste_type) }}">
+                                    <td class="py-3.5 px-3 whitespace-nowrap text-gray-500 font-medium">
+                                        {{ $item->created_at ? $item->created_at->format('d M Y, H:i') : '-' }}
+                                    </td>
+                                    <td class="py-3.5 px-3">
+                                        <p class="font-bold text-eco-dark">{{ $item->user->name ?? 'Warga Surabaya' }}</p>
+                                        <p class="text-[11px] text-gray-400">{{ $item->user->email ?? '' }}</p>
+                                    </td>
+                                    <td class="py-3.5 px-3 max-w-xs">
+                                        <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold mb-1 {{ $isDropoff ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                            {{ $isDropoff ? '🏢 Drop-off Hub' : '🚚 Pickup Kurir' }}
+                                        </span>
+                                        <p class="text-gray-700 leading-snug line-clamp-2">{{ $item->address }}</p>
+                                    </td>
+                                    <td class="py-3.5 px-3 font-semibold text-eco-dark whitespace-nowrap">
+                                        {{ $item->waste_type }}
+                                    </td>
+                                    <td class="py-3.5 px-3 text-right font-heading font-extrabold text-eco-dark whitespace-nowrap">
+                                        {{ number_format($item->estimated_weight, 1) }} kg
+                                    </td>
+                                    <td class="py-3.5 px-3 text-center whitespace-nowrap">
+                                        @if ($isDone)
+                                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">
+                                                ✓ Selesai
+                                            </span>
+                                        @else
+                                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px]">
+                                                ⏳ {{ ucfirst($item->status) }}
+                                            </span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="py-10 text-center text-gray-400">
+                                        Belum ada data permintaan setor sampah.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // 1. Grafik Tren 7 Hari Terakhir (Bar Berat + Line Jumlah Order)
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            new Chart(trendCtx, {
+                type: 'bar',
+                data: {
+                    labels: @json($dailyLabels),
+                    datasets: [
+                        {
+                            label: 'Total Berat Sampah (kg)',
+                            data: @json($dailyWeights),
+                            backgroundColor: '#1B4332',
+                            borderRadius: 8,
+                            order: 2,
+                        },
+                        {
+                            label: 'Jumlah Permintaan',
+                            data: @json($dailyRequests),
+                            type: 'line',
+                            borderColor: '#D97706',
+                            backgroundColor: '#D97706',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            pointRadius: 4,
+                            yAxisID: 'y1',
+                            order: 1,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { family: 'DM Sans', weight: 'bold' } } }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'Berat (kg)', font: { size: 11 } },
+                            grid: { color: '#F3F4F6' }
+                        },
+                        y1: {
+                            beginAtZero: true,
+                            position: 'right',
+                            ticks: { stepSize: 1 },
+                            title: { display: true, text: 'Order', font: { size: 11 } },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+
+            // 2. Grafik Donat Komposisi Kategori Sampah
+            const catCtx = document.getElementById('categoryChart').getContext('2d');
+            new Chart(catCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: @json(array_keys($categoryWeights)),
+                    datasets: [{
+                        data: @json(array_values($categoryWeights)),
+                        backgroundColor: ['#1B4332', '#52B788', '#D97706', '#2D6A4F'],
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '64%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11, family: 'DM Sans' } } }
+                    }
+                }
+            });
+
+            // 3. Grafik Sebaran 5 Zona Surabaya
+            const zoneCtx = document.getElementById('zoneChart').getContext('2d');
+            new Chart(zoneCtx, {
+                type: 'bar',
+                data: {
+                    labels: @json(array_keys($zoneCounts)),
+                    datasets: [{
+                        label: 'Jumlah Permintaan per Zona',
+                        data: @json(array_values($zoneCounts)),
+                        backgroundColor: ['#2D6A4F', '#1B4332', '#40916C', '#52B788', '#74C69D'],
+                        borderRadius: 10,
+                        barThickness: 28
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#F3F4F6' } },
+                        y: { grid: { display: false }, ticks: { font: { weight: 'bold', family: 'DM Sans' } } }
+                    }
+                }
+            });
+
+            // 4. Filter Pencarian & Status Tabel Permintaan
+            const searchInput = document.getElementById('adminSearchInput');
+            const statusFilter = document.getElementById('adminStatusFilter');
+            const rows = document.querySelectorAll('.request-row');
+
+            function filterRequests() {
+                const keyword = searchInput.value.toLowerCase().trim();
+                const statusVal = statusFilter.value;
+
+                rows.forEach(row => {
+                    const text = row.dataset.search || '';
+                    const rowStatus = row.dataset.status || '';
+                    const matchSearch = text.includes(keyword);
+                    const matchStatus = (statusVal === 'all') || (rowStatus === statusVal);
+                    row.style.display = (matchSearch && matchStatus) ? '' : 'none';
+                });
+            }
+
+            searchInput.addEventListener('input', filterRequests);
+            statusFilter.addEventListener('change', filterRequests);
+        });
+    </script>
+</x-app-layout>

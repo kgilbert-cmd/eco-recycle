@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['pribadi', 'mitra_kurir', 'mitra_kafe'])->default('pribadi');
+            $table->enum('role', ['pribadi', 'mitra_kurir', 'mitra_kafe', 'admin'])->default('pribadi');
             $table->string('phone')->nullable();
             $table->text('address')->nullable();
             $table->integer('points')->default(0);
