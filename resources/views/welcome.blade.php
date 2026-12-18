@@ -164,8 +164,71 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
 
+                        <!-- DERETAN BRAND KAFE MITRA (ECO-CUP) -->
+                        <div class="mt-6 pt-5 border-t border-white/15">
+                            <p class="text-[11px] font-bold uppercase tracking-widest text-eco-sage/90 mb-4">
+                                ☕ Partner Resmi Eco-Cup
+                            </p>
+                            <div class="flex flex-wrap items-start gap-4 sm:gap-5">
+
+                                <!-- Fore Coffee -->
+                                <div class="flex flex-col items-center gap-2 w-[72px] text-center group">
+                                    <div class="w-14 h-14 rounded-full bg-white p-1 border-2 border-white/30 shadow-md overflow-hidden flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                                        <img src="{{ asset('images/cafes/logo-fore.png') }}" alt="Fore Coffee" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="hidden w-full h-full items-center justify-center rounded-full bg-emerald-100 text-eco-dark font-extrabold text-sm">FC</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-white/90 leading-tight">Fore Coffee</span>
+                                </div>
+
+                                <!-- Titik Koma -->
+                                <div class="flex flex-col items-center gap-2 w-[72px] text-center group">
+                                    <div class="w-14 h-14 rounded-full bg-white p-1 border-2 border-white/30 shadow-md overflow-hidden flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                                        <img src="{{ asset('images/cafes/logo-titik-koma-cafe.png') }}" alt="Titik Koma" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="hidden w-full h-full items-center justify-center rounded-full bg-orange-100 text-eco-dark font-extrabold text-sm">TK</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-white/90 leading-tight">Titik Koma</span>
+                                </div>
+
+                                <!-- Kopi Kenangan -->
+                                <div class="flex flex-col items-center gap-2 w-[72px] text-center group">
+                                    <div class="w-14 h-14 rounded-full bg-white p-1 border-2 border-white/30 shadow-md overflow-hidden flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                                        <img src="{{ asset('images/cafes/logo-kopken.png') }}" alt="Kopi Kenangan" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="hidden w-full h-full items-center justify-center rounded-full bg-amber-100 text-eco-dark font-extrabold text-sm">KK</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-white/90 leading-tight">Kopi Kenangan</span>
+                                </div>
+
+                                <!-- Tomoro Coffee -->
+                                <div class="flex flex-col items-center gap-2 w-[72px] text-center group">
+                                    <div class="w-14 h-14 rounded-full bg-white p-1 border-2 border-white/30 shadow-md overflow-hidden flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                                        <img src="{{ asset('images/cafes/logo-tomoro.png') }}" alt="Tomoro Coffee" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="hidden w-full h-full items-center justify-center rounded-full bg-rose-100 text-eco-dark font-extrabold text-sm">TC</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-white/90 leading-tight">Tomoro Coffee</span>
+                                </div>
+
+                                <!-- Janji Jiwa -->
+                                <div class="flex flex-col items-center gap-2 w-[72px] text-center group">
+                                    <div class="w-14 h-14 rounded-full bg-white p-1 border-2 border-white/30 shadow-md overflow-hidden flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                                        <img src="{{ asset('images/cafes/logo-janji-jiwa.png') }}" alt="Janji Jiwa" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="hidden w-full h-full items-center justify-center rounded-full bg-lime-100 text-eco-dark font-extrabold text-sm">JJ</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-white/90 leading-tight">Janji Jiwa</span>
+                                </div>
+
+                                <!-- Point Coffee -->
+                                <div class="flex flex-col items-center gap-2 w-[72px] text-center group">
+                                    <div class="w-14 h-14 rounded-full bg-white p-1 border-2 border-white/30 shadow-md overflow-hidden flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                                        <img src="{{ asset('images/cafes/logo-point-coffee.png') }}" alt="Point Coffee" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <span class="hidden w-full h-full items-center justify-center rounded-full bg-teal-100 text-eco-dark font-extrabold text-sm">PC</span>
+                                    </div>
+                                    <span class="text-[11px] font-semibold text-white/90 leading-tight">Point Coffee</span>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
                     <!-- Kolom Kanan: Kartu Dampak & Info Pos Drop-off -->
                     <div class="lg:col-span-5 space-y-4">
                         <!-- Kartu Utama Pos Drop-off -->
@@ -538,12 +601,12 @@
                     3 Aksi Nyata untuk Surabaya Lebih Bersih
                 </h2>
                 <p class="text-sm text-gray-600 mt-3">
-                    Satu akun warga menghubungkan layanan jemput sampah anorganik, donasi barang layak pakai, hingga promo kafe ramah lingkungan.
+                    Kombinasi fitur jemput sampah, promo tumbler kafe mitra, serta kebiasaan sederhana yang bisa langsung kamu terapkan dari rumah.
                 </p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
-                <!-- Recycle -->
+                <!-- 01. Recycle (Fitur Utama) -->
                 <div class="p-7 rounded-3xl bg-eco-cream/50 border border-eco-sage/40 flex flex-col justify-between hover:shadow-md transition">
                     <div>
                         <div class="w-14 h-14 rounded-2xl bg-eco-dark text-white flex items-center justify-center text-2xl mb-5 shadow-sm">
@@ -567,40 +630,17 @@
                     </div>
                 </div>
 
-                <!-- Reuse -->
-                <div class="p-7 rounded-3xl bg-eco-cream/50 border border-eco-sage/40 flex flex-col justify-between hover:shadow-md transition">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-eco-dark text-white flex items-center justify-center text-2xl mb-5 shadow-sm">
-                            📦
-                        </div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">02. Reuse</span>
-                        <h3 class="font-heading font-bold text-xl text-eco-dark mt-1 mb-3">Reuse Corner Komunitas</h3>
-                        <p class="text-sm text-gray-600 leading-relaxed mb-4">
-                            Punya botol kaca bersih, toples, atau tumbler layak pakai? Salurkan kembali agar dimanfaatkan ulang tanpa berakhir menjadi limbah:
-                        </p>
-                        <ul class="space-y-2 text-xs text-eco-dark font-medium">
-                            <li class="flex items-center gap-2">
-                                <span class="text-emerald-700 font-bold">✓</span>
-                                <span>Donasi kemasan layak pakai ke pelaku UMKM lokal</span>
-                            </li>
-                            <li class="flex items-center gap-2">
-                                <span class="text-emerald-700 font-bold">✓</span>
-                                <span>Perpanjang umur pakai barang rumah tangga</span>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
 
-                <!-- Reduce -->
+                <!-- 02. Reduce (Fitur Eco-Cup) -->
                 <div class="p-7 rounded-3xl bg-eco-cream/50 border border-eco-sage/40 flex flex-col justify-between hover:shadow-md transition">
                     <div>
                         <div class="w-14 h-14 rounded-2xl bg-eco-dark text-white flex items-center justify-center text-2xl mb-5 shadow-sm">
                             ☕
                         </div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">03. Reduce</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">02. Reduce</span>
                         <h3 class="font-heading font-bold text-xl text-eco-dark mt-1 mb-3">Eco-Cup & Voucher Kafe</h3>
                         <p class="text-sm text-gray-600 leading-relaxed mb-4">
-                            Kurangi gelas plastik sekali pakai saat nongkrong di Surabaya dan nikmati keuntungan eksklusif tiap kenaikan tier:
+                            Kurangi gelas plastik sekali pakai dengan membawa tumbler sendiri saat nongkrong di kafe mitra Surabaya:
                         </p>
                         <ul class="space-y-2 text-xs text-eco-dark font-medium">
                             <li class="flex items-center gap-2">
@@ -614,6 +654,32 @@
                         </ul>
                     </div>
                 </div>
+
+                <!-- 03. Reuse (Saran & Kebiasaan Harian) -->
+                <div class="p-7 rounded-3xl bg-eco-cream/50 border border-eco-sage/40 flex flex-col justify-between hover:shadow-md transition">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-eco-dark text-white flex items-center justify-center text-2xl mb-5 shadow-sm">
+                            🛍️
+                        </div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">03. Reuse</span>
+                        <h3 class="font-heading font-bold text-xl text-eco-dark mt-1 mb-3">Gunakan Ulang Kemasanmu</h3>
+                        <p class="text-sm text-gray-600 leading-relaxed mb-4">
+                            Sebelum dibuang atau disetor, cek barang di rumah yang masih layak dipakai berulang kali untuk menekan timbulan sampah:
+                        </p>
+                        <ul class="space-y-2 text-xs text-eco-dark font-medium">
+                            <li class="flex items-center gap-2">
+                                <span class="text-emerald-700 font-bold">✓</span>
+                                <span><strong>Paperbag & Kardus:</strong> Pakai ulang untuk belanja atau kirim paket</span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <span class="text-emerald-700 font-bold">✓</span>
+                                <span><strong>Toples & Botol Kaca:</strong> Alih fungsi jadi wadah bumbu atau tanaman</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                
             </div>
         </div>
     </section>
@@ -769,15 +835,179 @@
         </div>
     </section>
 
-    <!-- FOOTER -->
-    <footer class="bg-white border-t border-eco-sage/30 py-10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
-            <div class="flex items-center gap-2 font-heading font-bold text-eco-dark text-sm">
-                <span>♻️ Eco-Recycle Surabaya</span>
+    <!-- BAGIAN KEMITRAAN KAFE & BENEFIT (REQUEST JOIN) -->
+    <section id="mitra-kafe" class="relative py-20 overflow-hidden scroll-mt-20">
+        <!-- Foto Background Kafe -->
+        <img src="{{ asset('images/bg-kafe.jpg') }}"
+            alt="Suasana Kafe Mitra Eco-Recycle"
+            class="absolute inset-0 w-full h-full object-cover object-center"
+            onerror="this.style.display='none';">
+
+        <!-- Lapisan Overlay Hijau Tua Transparan (Senada dengan Hero Section) -->
+        <div class="absolute inset-0 bg-[#1B3A26]/85 backdrop-blur-[2px]"></div>
+
+        <!-- Konten Utama -->
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-extrabold uppercase tracking-widest text-eco-sage">
+                    Kemitraan Eco-Cup
+                </span>
+                <h2 class="font-heading font-extrabold text-2xl sm:text-4xl text-white mt-3">
+                    Bergabung Bersama Jaringan Kafe Mitra Surabaya
+                </h2>
+                <p class="text-sm text-eco-cream/85 mt-3">
+                    Perluas jangkauan pelanggan peduli lingkungan dan dukung pengurangan gelas plastik sekali pakai bersama kami.
+                </p>
             </div>
-            <p class="text-center sm:text-right">
-                Sistem Pengelolaan Sampah Terpilah & Reward Warga Terintegrasi TPA Benowo &bull; {{ date('Y') }}
-            </p>
+
+            <!-- Daftar Logo Kafe Mitra (Bulat) -->
+            <div class="flex flex-wrap justify-center items-start gap-6 sm:gap-8 mb-12">
+                @php
+                    $cafes = [
+                        ['name' => 'Fore Coffee', 'img' => 'logo-fore.png', 'init' => 'FC'],
+                        ['name' => 'Titik Koma', 'img' => 'logo-titik-koma-cafe.png', 'init' => 'TK'],
+                        ['name' => 'Kopi Kenangan', 'img' => 'logo-kopken.png', 'init' => 'KK'],
+                        ['name' => 'Tomoro Coffee', 'img' => 'logo-tomoro.png', 'init' => 'TC'],
+                        ['name' => 'Janji Jiwa', 'img' => 'logo-janji-jiwa.png', 'init' => 'JJ'],
+                        ['name' => 'Point Coffee', 'img' => 'logo-point-coffee.png', 'init' => 'PC'],
+                    ];
+                @endphp
+                @foreach ($cafes as $cafe)
+                    <div class="flex flex-col items-center gap-2 w-20 text-center group">
+                        <div class="w-16 h-16 rounded-full bg-white p-1 border-2 border-white/30 shadow-md overflow-hidden flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                            <img src="{{ asset('images/cafes/' . $cafe['img']) }}" alt="{{ $cafe['name'] }}" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <span class="hidden w-full h-full items-center justify-center rounded-full bg-emerald-100 text-eco-dark font-extrabold text-sm">{{ $cafe['init'] }}</span>
+                        </div>
+                        <span class="text-xs font-semibold text-white/95 leading-tight">{{ $cafe['name'] }}</span>
+                    </div>
+                @endforeach
+            </div>
+
+            <!-- 4 Kartu Benefit (Glassmorphism agar menyatu dengan background foto kafe) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 p-5 text-white hover:bg-white/15 transition">
+                    <span class="text-xl block mb-2">📈</span>
+                    <h3 class="font-heading font-bold text-base text-white mb-1">Pelanggan Baru Loyal</h3>
+                    <p class="text-xs text-eco-cream/85 leading-relaxed">Warga yang punya poin akan menukarkannya di kafe Anda dan berpeluang menjadi langganan.</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 p-5 text-white hover:bg-white/15 transition">
+                    <span class="text-xl block mb-2">📣</span>
+                    <h3 class="font-heading font-bold text-base text-white mb-1">Promosi Gratis</h3>
+                    <p class="text-xs text-eco-cream/85 leading-relaxed">Logo kafe tampil di beranda utama dan katalog voucher Eco-Recycle Surabaya.</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 p-5 text-white hover:bg-white/15 transition">
+                    <span class="text-xl block mb-2">🥤</span>
+                    <h3 class="font-heading font-bold text-base text-white mb-1">Hemat Biaya Cup</h3>
+                    <p class="text-xs text-eco-cream/85 leading-relaxed">Promo Eco-Cup berlaku untuk pelanggan yang membawa tumbler sendiri (BYOT).</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 p-5 text-white hover:bg-white/15 transition">
+                    <span class="text-xl block mb-2">📱</span>
+                    <h3 class="font-heading font-bold text-base text-white mb-1">Validasi QR Praktis</h3>
+                    <p class="text-xs text-eco-cream/85 leading-relaxed">Dapatkan akun khusus mitra kafe untuk validasi kode voucher secara cepat dan terdata.</p>
+                </div>
+            </div>
+
+            <!-- Tombol Menuju Form -->
+            <div class="text-center">
+                <a href="{{ route('cafe-join.create') }}"
+                class="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-eco-sage hover:bg-emerald-400 text-eco-dark font-extrabold text-sm sm:text-base transition shadow-md">
+                    Ajukan Kerja Sama Kafe &rarr;
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER RESMI ECO-RECYCLE SURABAYA -->
+    <footer class="bg-[#1B3A26] text-eco-cream border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+
+                <!-- Kolom 1: Brand & Deskripsi -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-white p-0.5 overflow-hidden flex items-center justify-center shrink-0">
+                            <img src="{{ asset('images/logo-eco-recycle.png') }}"
+                                alt="Logo Eco-Recycle Surabaya"
+                                class="w-full h-full object-cover rounded-full">
+                        </div>
+                        <div>
+                            <span class="font-heading font-extrabold text-lg tracking-wide text-white block leading-none">
+                                ECO-RECYCLE
+                            </span>
+                            <span class="text-[10px] tracking-widest uppercase text-eco-sage font-semibold">
+                                Surabaya
+                            </span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-eco-cream/80 leading-relaxed">
+                        Platform pemilahan sampah warga Surabaya Barat yang terintegrasi menuju <strong>TPA Benowo</strong>. Ubah sampah terpilah jadi poin dan tukarkan di kafe mitra Eco-Cup.
+                    </p>
+                </div>
+
+                <!-- Kolom 2: Navigasi Cepat -->
+                <div>
+                    <h3 class="font-heading font-bold text-sm text-white uppercase tracking-wider mb-4">
+                        Navigasi
+                    </h3>
+                    <ul class="space-y-2.5 text-xs text-eco-cream/80">
+                        <li><a href="#tentang" class="hover:text-eco-sage transition">Apa itu Eco-Recycle?</a></li>
+                        <li><a href="#program" class="hover:text-eco-sage transition">Program 3R</a></li>
+                        <li><a href="#mitra-kafe" class="hover:text-eco-sage transition">Mitra Kafe Eco-Cup</a></li>
+                        <li><a href="{{ route('cafe-join.create') }}" class="hover:text-eco-sage transition">Ajukan Kerja Sama Kafe</a></li>
+                    </ul>
+                </div>
+
+                <!-- Kolom 3: Lokasi & Jam Operasional -->
+                <div>
+                    <h3 class="font-heading font-bold text-sm text-white uppercase tracking-wider mb-4">
+                        Titik Drop-off
+                    </h3>
+                    <ul class="space-y-2.5 text-xs text-eco-cream/80 leading-relaxed">
+                        <li>
+                            <strong class="text-white block">Eco-Hub Surabaya Barat</strong>
+                            Jl. Raya Lontar No. 128, Kec. Sambikerep, Surabaya
+                        </li>
+                        <li>
+                            <strong class="text-white block">Jam Operasional</strong>
+                            Senin – Minggu, 07.00 – 17.00 WIB
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Kolom 4: Kontak Resmi -->
+                <div>
+                    <h3 class="font-heading font-bold text-sm text-white uppercase tracking-wider mb-4">
+                        Hubungi Kami
+                    </h3>
+                    <ul class="space-y-2.5 text-xs text-eco-cream/80">
+                        <li>
+                            <a href="https://wa.me/6281234567890" target="_blank" class="hover:text-eco-sage transition inline-flex items-center gap-2">
+                                <span>📱</span> <span>+62 812-3456-7890 (WhatsApp)</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="mailto:halo@eco-recycle.id" class="hover:text-eco-sage transition inline-flex items-center gap-2">
+                                <span>✉️</span> <span>halo@eco-recycle.id</span>
+                            </a>
+                        </li>
+                        <li class="pt-2 flex items-center gap-2.5">
+                            <a href="#" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition">
+                                Instagram
+                            </a>
+                            <a href="#" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition">
+                                TikTok
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Baris Bawah: Copyright -->
+            <div class="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-eco-cream/65">
+                <p>&copy; {{ date('Y') }} Eco-Recycle Surabaya. Seluruh hak cipta dilindungi.</p>
+                <p>Gerakan Pemilahan Sampah Warga Surabaya &bull; Terintegrasi TPA Benowo</p>
+            </div>
         </div>
     </footer>
 

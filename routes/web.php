@@ -4,8 +4,11 @@ use App\Http\Controllers\PickupController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VoucherController;
 use App\Models\Pickup;
+use App\Models\CafePartnership;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 Route::get('/', function () {
     return view('welcome');
@@ -109,5 +112,120 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+    // --- PENGAJUAN KERJA SAMA KAFE (PUBLIK / TANPA LOGIN) ---
+    Route::get('/gabung-kafe', function () {
+        return view('cafe-join');
+    })->name('cafe-join.create');
+
+    Route::post('/gabung-kafe', function (Request $request) {
+        $validated = $request->validate([
+            'cafe_name'      => 'required|string|max:120',
+            'pic_name'       => 'required|string|max:120',
+            'email'          => 'required|email|max:150|unique:cafe_partnerships,email',
+            'password'       => 'required|string|min:8|confirmed',
+            'whatsapp'       => 'required|string|max:25',
+            'zone'           => 'required|in:Surabaya',
+            'address'        => 'required|string|max:500',
+            'promo_proposal' => 'nullable|string|max:255',
+        ]);
+
+        $validated['password'] = Hash::make($validated['password']);
+
+        CafePartnership::create($validated);
+
+        return redirect()->route('cafe-join.create')
+            ->with('success', 'Pengajuan kerja sama berhasil dikirim! Setelah disetujui Admin, Anda dapat langsung login menggunakan email dan password yang Anda daftarkan.');
+    })->name('cafe-join.store');
+
+
+    // --- FITUR ADMIN ECO-RECYCLE ---
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/dashboard', function () {
+            $partnerships = CafePartnership::latest()->get();
+            return view('dashboard-admin', compact('partnerships'));
+        })->name('admin.dashboard');
+
+        // Setujui Pengajuan Kafe & Otomatis Buat Akun Login mitra_kafe
+        Route::post('/admin/partnerships/{partnership}/approve', function (CafePartnership $partnership) {
+            if ($partnership->status === 'approved') {
+                return back()->with('success', 'Pengajuan ini sudah disetujui sebelumnya.');
+            }
+
+            $existingUser = User::where('email', $partnership->email)->first();
+            $tempPassword = 'kafe' . rand(1000, 9999);
+
+            if (!$existingUser) {
+                User::create([
+                    'name'     => $partnership->cafe_name,
+                    'email'    => $partnership->email,
+                    'password' => $partnership->password ?? Hash::make('password123'),
+                    'role'     => 'mitra_kafe',
+                ]);
+                $msg = "Pengajuan {$partnership->cafe_name} disetujui! Akun mitra_kafe ({$partnership->email}) aktif dan siap login dengan password yang didaftarkan kafe.";
+            } else {
+                $existingUser->update([
+                    'role' => 'mitra_kafe',
+                ]);
+                $msg = "Pengajuan {$partnership->cafe_name} disetujui! Akun {$partnership->email} diperbarui menjadi role mitra_kafe.";
+            }
+
+            $partnership->update(['status' => 'approved']);
+
+            return back()->with('success', $msg);
+        })->name('admin.partnerships.approve');
+
+        // Tolak Pengajuan Kafe
+        Route::post('/admin/partnerships/{partnership}/reject', function (CafePartnership $partnership) {
+            $partnership->update(['status' => 'rejected']);
+            return back()->with('success', "Pengajuan {$partnership->cafe_name} telah ditolak.");
+        })->name('admin.partnerships.reject');
+    });
+
+
+    // Halaman Edit Kemitraan Kafe
+    Route::get('/admin/partnerships/{partnership}/edit', function (CafePartnership $partnership) {
+        return view('admin.partnerships-edit', compact('partnership'));
+    })->name('admin.partnerships.edit');
+
+    // Simpan Perubahan Data Kemitraan Kafe (sekaligus sinkron nama & email ke tabel users)
+    Route::put('/admin/partnerships/{partnership}', function (Request $request, CafePartnership $partnership) {
+        $validated = $request->validate([
+            'cafe_name'      => 'required|string|max:120',
+            'pic_name'       => 'required|string|max:120',
+            'email'          => 'required|email|max:150|unique:cafe_partnerships,email,' . $partnership->id,
+            'whatsapp'       => 'required|string|max:25',
+            'zone'           => 'required|in:Surabaya',
+            'address'        => 'required|string|max:500',
+            'promo_proposal' => 'nullable|string|max:255',
+            'status'         => 'required|in:pending,approved,rejected',
+        ]);
+
+        $oldEmail = $partnership->email;
+        $partnership->update($validated);
+
+        // Ikut perbarui nama & email akun login mitra_kafe jika sudah ada
+        User::where('email', $oldEmail)->where('role', 'mitra_kafe')->update([
+            'name'  => $validated['cafe_name'],
+            'email' => $validated['email'],
+        ]);
+
+        return redirect()->route('admin.dashboard')
+            ->with('success', "Data kafe {$partnership->cafe_name} berhasil diperbarui!");
+    })->name('admin.partnerships.update');
+
+    // Hapus Kemitraan Kafe + Akun Login mitra_kafe terkait
+    Route::delete('/admin/partnerships/{partnership}', function (CafePartnership $partnership) {
+        $cafeName = $partnership->cafe_name;
+
+        // Hapus akun login mitra_kafe terlebih dahulu
+        User::where('email', $partnership->email)->where('role', 'mitra_kafe')->delete();
+
+        // Hapus data pengajuan kafe
+        $partnership->delete();
+
+        return redirect()->route('admin.dashboard')
+            ->with('success', "Kafe {$cafeName} beserta akun loginnya berhasil dihapus.");
+    })->name('admin.partnerships.destroy');
 
 require __DIR__.'/auth.php';

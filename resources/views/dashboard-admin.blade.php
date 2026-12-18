@@ -351,6 +351,95 @@
                     </table>
                 </div>
             </div>
+            <!-- 5. TABEL PENGAJUAN KERJA SAMA KAFE -->
+            <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-eco-dark">
+                            ☕ Pengajuan Kerja Sama Kafe (Mitra Eco-Cup)
+                        </h3>
+                        <p class="text-xs text-gray-500">
+                            Verifikasi data dari formulir publik <code class="bg-gray-100 px-1.5 py-0.5 rounded">/gabung-kafe</code> untuk membuat akun login <strong>mitra_kafe</strong>.
+                        </p>
+                    </div>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-eco-cream text-eco-dark text-xs font-bold self-start">
+                        {{ $partnerships->where('status', 'pending')->count() }} Menunggu
+                    </span>
+                </div>
+
+                @if ($partnerships->isEmpty())
+                    <div class="text-center py-8 text-xs text-gray-400">
+                        Belum ada pengajuan kerja sama kafe yang masuk.
+                    </div>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-gray-200 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
+                                    <th class="py-3 px-3">Kafe & PIC</th>
+                                    <th class="py-3 px-3">Kontak</th>
+                                    <th class="py-3 px-3">Zona & Alamat</th>
+                                    <th class="py-3 px-3">Usulan Promo</th>
+                                    <th class="py-3 px-3 text-center">Status</th>
+                                    <th class="py-3 px-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                @foreach ($partnerships as $item)
+                                    <tr class="hover:bg-eco-cream/40 transition">
+                                        <td class="py-3.5 px-3 align-top">
+                                            <p class="font-bold text-eco-dark">{{ $item->cafe_name }}</p>
+                                            <p class="text-[11px] text-gray-500">PIC: {{ $item->pic_name }}</p>
+                                        </td>
+                                        <td class="py-3.5 px-3 align-top">
+                                            <p class="text-gray-800">{{ $item->email }}</p>
+                                            <p class="text-[11px] text-gray-500 mt-0.5">WA: {{ $item->whatsapp }}</p>
+                                        </td>
+                                        <td class="py-3.5 px-3 align-top max-w-[200px]">
+                                            <span class="inline-block font-semibold text-emerald-800 mb-0.5">{{ $item->zone }}</span>
+                                            <p class="text-gray-600 leading-snug">{{ $item->address }}</p>
+                                        </td>
+                                        <td class="py-3.5 px-3 align-top text-gray-600">
+                                            {{ $item->promo_proposal ?: '-' }}
+                                        </td>
+                                        <td class="py-3.5 px-3 align-top text-center">
+                                            @if ($item->status === 'pending')
+                                                <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">Pending</span>
+                                            @elseif ($item->status === 'approved')
+                                                <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Approved</span>
+                                            @else
+                                                <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-bold text-[11px]">Rejected</span>
+                                            @endif
+                                        </td>
+                                        <td class="py-3.5 px-3 align-top text-right whitespace-nowrap">
+                                            @if ($item->status === 'pending')
+                                                <div class="inline-flex items-center gap-2">
+                                                    <button type="button"
+                                                            onclick="openCafeModal('approve', '{{ route('admin.partnerships.approve', $item) }}', '{{ addslashes($item->cafe_name) }}')"
+                                                            class="px-3.5 py-1.5 rounded-xl bg-eco-dark text-white text-[11px] font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-md active:translate-y-0 cursor-pointer">
+                                                        Setujui
+                                                    </button>
+
+                                                    <button type="button"
+                                                            onclick="openCafeModal('reject', '{{ route('admin.partnerships.reject', $item) }}', '{{ addslashes($item->cafe_name) }}')"
+                                                            class="px-3.5 py-1.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-red-600 hover:text-white hover:border-red-600 hover:shadow-md active:translate-y-0 cursor-pointer">
+                                                        Tolak
+                                                    </button>
+                                                </div>
+                                            @else
+                                                <a href="{{ route('admin.partnerships.edit', $item) }}"
+                                                class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white border border-gray-300 text-gray-700 text-[11px] font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-eco-dark hover:text-white hover:border-eco-dark hover:shadow-md active:translate-y-0 cursor-pointer">
+                                                    Edit
+                                                </a>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
 
         </div>
     </div>
@@ -479,4 +568,157 @@
             statusFilter.addEventListener('change', filterRequests);
         });
     </script>
+
+    <!-- CUSTOM MODAL KONFIRMASI KEMITRAAN KAFE -->
+<div id="cafeConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md rounded-3xl border border-eco-sage/40 shadow-xl overflow-hidden transform transition-all">
+        <!-- Header Modal -->
+        <div class="p-6 pb-4 text-center">
+            <div id="modalIconWrap" class="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-50 text-eco-dark">
+                <span id="modalIcon">☕</span>
+            </div>
+            <h3 id="modalTitle" class="font-heading font-extrabold text-xl text-eco-dark">
+                Konfirmasi Persetujuan
+            </h3>
+            <p id="modalMessage" class="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
+                Apakah Anda yakin?
+            </p>
+        </div>
+
+        <!-- Footer Tombol -->
+        <form id="modalActionForm" method="POST" action="" class="bg-eco-cream/60 px-6 py-4 flex items-center justify-end gap-2.5 border-t border-gray-100">
+            @csrf
+            <button type="button"
+                    onclick="closeCafeModal()"
+                    class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-gray-100 hover:border-gray-300 hover:shadow-sm active:translate-y-0 cursor-pointer">
+                Batal
+            </button>
+            <button type="submit"
+                    id="modalSubmitBtn"
+                    class="px-5 py-2.5 rounded-xl bg-eco-dark hover:bg-emerald-900 text-white text-xs font-bold transition cursor-pointer shadow-xs">
+                Ya, Setujui
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openCafeModal(type, actionUrl, cafeName) {
+        const modal = document.getElementById('cafeConfirmModal');
+        const form = document.getElementById('modalActionForm');
+        const iconWrap = document.getElementById('modalIconWrap');
+        const icon = document.getElementById('modalIcon');
+        const title = document.getElementById('modalTitle');
+        const message = document.getElementById('modalMessage');
+        const submitBtn = document.getElementById('modalSubmitBtn');
+
+        form.action = actionUrl;
+
+        if (type === 'approve') {
+            iconWrap.className = 'w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-100 text-eco-dark';
+            icon.textContent = '☕';
+            title.textContent = 'Setujui Kemitraan Kafe?';
+            message.innerHTML = `Setujui pengajuan dari <strong class="text-eco-dark">${cafeName}</strong> dan buatkan akun login <strong>mitra_kafe</strong> secara otomatis?`;
+            submitBtn.className = 'px-5 py-2.5 rounded-xl bg-eco-dark text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-md active:translate-y-0 cursor-pointer';
+            submitBtn.textContent = 'Ya, Setujui & Buat Akun';
+        } else {
+            iconWrap.className = 'w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-red-100 text-red-700';
+            icon.textContent = '⚠️';
+            title.textContent = 'Tolak Pengajuan Kafe?';
+            message.innerHTML = `Anda akan menolak pengajuan kerja sama dari <strong class="text-gray-900">${cafeName}</strong>. Status akan diubah menjadi Rejected.`;
+            submitBtn.className = 'px-5 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:translate-y-0 cursor-pointer';
+            submitBtn.textContent = 'Ya, Tolak Pengajuan';
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeCafeModal() {
+        const modal = document.getElementById('cafeConfirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    // Tutup modal jika klik area gelap di luar kotak
+    document.getElementById('cafeConfirmModal').addEventListener('click', function (e) {
+        if (e.target === this) {
+            closeCafeModal();
+        }
+    });
+</script>
+
+@if (session('success'))
+    <style>
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalPopIn {
+            from { opacity: 0; transform: scale(0.92) translateY(12px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes modalFadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        @keyframes modalPopOut {
+            from { opacity: 1; transform: scale(1) translateY(0); }
+            to { opacity: 0; transform: scale(0.92) translateY(12px); }
+        }
+        .animate-modal-bg-in {
+            animation: modalFadeIn 0.25s ease-out forwards;
+        }
+        .animate-modal-box-in {
+            animation: modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-modal-bg-out {
+            animation: modalFadeOut 0.2s ease-in forwards;
+        }
+        .animate-modal-box-out {
+            animation: modalPopOut 0.2s ease-in forwards;
+        }
+    </style>
+
+    <div id="adminSuccessModal"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-modal-bg-in">
+        <div id="adminSuccessBox"
+             class="bg-white w-full max-w-md rounded-3xl border border-eco-sage/40 shadow-xl overflow-hidden text-center animate-modal-box-in">
+            <div class="p-6 pb-4">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-100 text-eco-dark">
+                    ✅
+                </div>
+                <h3 class="font-heading font-extrabold text-xl text-eco-dark">
+                    Berhasil!
+                </h3>
+                <p class="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
+                    {{ session('success') }}
+                </p>
+            </div>
+
+            <div class="bg-eco-cream/60 px-6 py-4 flex justify-center border-t border-gray-100">
+                <button type="button"
+                        onclick="closeAdminSuccessModal()"
+                        class="px-8 py-2.5 rounded-xl bg-eco-dark text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-md active:translate-y-0 cursor-pointer">
+                    Oke
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function closeAdminSuccessModal() {
+            const modal = document.getElementById('adminSuccessModal');
+            const box = document.getElementById('adminSuccessBox');
+            if (modal && box) {
+                modal.classList.remove('animate-modal-bg-in');
+                modal.classList.add('animate-modal-bg-out');
+                box.classList.remove('animate-modal-box-in');
+                box.classList.add('animate-modal-box-out');
+                setTimeout(() => modal.remove(), 220);
+            }
+        }
+    </script>
+@endif
+
 </x-app-layout>
