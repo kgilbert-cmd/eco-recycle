@@ -21,24 +21,38 @@ class PickupController extends Controller
         return view('pickups.create');
     }
 
-    // 3. Menyimpan pengajuan sampah baru ke database
     public function store(Request $request)
     {
         $request->validate([
-            'waste_type' => 'required|string|max:255',
+            'waste_type'       => 'required|string|max:255',
             'estimated_weight' => 'required|numeric|min:0.1',
-            'address' => 'required|string',
-            'notes' => 'nullable|string',
+            'address'          => 'required|string',
+            'notes'            => 'nullable|string',
+            'pickup_date'      => 'required|date|after_or_equal:today',
+            'is_recurring'     => 'nullable|boolean',
+            'recurring_days'   => 'nullable|array',
+            'recurring_days.*' => 'integer|between:1,7',
         ]);
 
+        // 👇👇👇 KODE YANG KAMU HIGHLIGHT DITARUH DI SINI 👇👇👇
+        $isRecurring = $request->boolean('is_recurring');
+        $recurringDays = ($isRecurring && !empty($request->recurring_days) && $request->recurring_mode !== 'daily')
+            ? array_map('intval', $request->recurring_days)
+            : null;
+
         Pickup::create([
-            'user_id' => Auth::id(),
-            'waste_type' => $request->waste_type,
+            'user_id'          => Auth::id(),
+            'waste_type'       => $request->waste_type,
             'estimated_weight' => $request->estimated_weight,
-            'address' => $request->address,
-            'notes' => $request->notes,
-            'status' => 'pending',
+            'address'          => $request->address,
+            'notes'            => $request->notes,
+            'status'           => 'pending',
+            'pickup_date'      => $request->pickup_date,
+            'is_recurring'     => $isRecurring,
+            'recurring_days'   => $recurringDays,
+            'skipped_dates'    => [],
         ]);
+        // 👆👆👆 SAMPAI SINI 👆👆👆
 
         return redirect()->route('pickups.index')->with('success', 'Pengajuan setor sampah berhasil dikirim!');
     }

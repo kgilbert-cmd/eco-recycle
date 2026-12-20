@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\CafePartnershipApprovedMail;
 
 Route::get('/', function () {
     return view('welcome');
@@ -49,9 +51,70 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/pickups/create', [PickupController::class, 'create'])->name('pickups.create');
         Route::post('/pickups', [PickupController::class, 'store'])->name('pickups.store');
 
+        // Customer menyetujui jadwal dari kurir
+        Route::post('/pickups/{pickup}/reschedule/accept', function (Pickup $pickup) {
+            abort_if($pickup->user_id !== auth()->id(), 403);
+
+            // Cek apakah sudah lewat 24 jam
+            if ($pickup->reschedule_expires_at && now()->greaterThan($pickup->reschedule_expires_at)) {
+                $pickup->update(['status' => 'dibatalkan']);
+                return back()->with('error', 'Waktu konfirmasi 24 jam telah habis. Penjemputan otomatis dibatalkan, silakan buat form pengambilan baru.');
+            }
+
+            $pickup->update([
+                'status'                => 'dijadwalkan_ulang',
+                'reschedule_expires_at' => null,
+            ]);
+
+            return back()->with('success', 'Jadwal baru disetujui! Kurir akan menjemput pada waktu tersebut.');
+        })->name('pickups.reschedule.accept');
+
         // Katalog & Penukaran Voucher
         Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers.index');
         Route::post('/vouchers/{voucher}/redeem', [VoucherController::class, 'redeem'])->name('vouchers.redeem');
+
+        // Customer mengajukan jadwal alternatif (Tanggal + Sesi Pagi / Sesi Sore)
+        Route::post('/pickups/{pickup}/reschedule/counter', function (Request $request, Pickup $pickup) {
+            abort_if($pickup->user_id !== auth()->id(), 403);
+
+            $request->validate([
+                'proposed_date'    => 'required|date|after_or_equal:today',
+                'proposed_session' => 'required|in:Sesi Pagi,Sesi Sore',
+            ]);
+
+            $jam = $request->proposed_session === 'Sesi Pagi' ? '08:00:00' : '15:00:00';
+            $proposedDateTime = $request->proposed_date . ' ' . $jam;
+
+            $pickup->update([
+                'status'                  => 'menunggu_konfirmasi_reschedule',
+                'proposed_pickup_time'    => $proposedDateTime,
+                'reschedule_reason'       => 'Usulan jadwal alternatif dari customer (' . $request->proposed_session . ')',
+                'reschedule_requested_at' => now(),
+                'reschedule_expires_at'   => now()->addHours(24),
+                'reschedule_by'           => 'customer',
+            ]);
+
+            return back()->with('success', "Usulan jadwal baru ({$request->proposed_date} - {$request->proposed_session}) berhasil dikirim ke kurir.");
+        })->name('pickups.reschedule.counter');
+
+        // Customer meliburkan tanggal tertentu untuk jadwal rutin (tidak ada sampah)
+        Route::post('/pickups/{pickup}/skip-date', function (Request $request, Pickup $pickup) {
+            abort_if($pickup->user_id !== auth()->id(), 403);
+
+            $request->validate([
+                'skip_date' => 'required|date|after_or_equal:today',
+            ]);
+
+            $skipped = $pickup->skipped_dates ?? [];
+            if (!in_array($request->skip_date, $skipped)) {
+                $skipped[] = $request->skip_date;
+                sort($skipped);
+            }
+
+            $pickup->update(['skipped_dates' => $skipped]);
+
+            return back()->with('success', "Penjemputan tanggal {$request->skip_date} berhasil diliburkan.");
+        })->name('pickups.skip-date');
     });
 
     // --- FITUR MITRA KURIR ---
@@ -63,7 +126,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/mitra-kurir/pickups', [PickupController::class, 'kurirIndex'])->name('kurir.pickups.index');
         Route::patch('/mitra-kurir/pickups/{pickup}', [PickupController::class, 'updateStatus'])->name('kurir.pickups.update');
 
-        // Route Kurir Menyelesaikan Penjemputan & Menambah Poin Customer Otomatis
         // Route Kurir Menyelesaikan Penjemputan & Menambah Poin Customer Otomatis
         Route::patch('/mitra-kurir/pickups/{pickup}/complete', function (Request $request, Pickup $pickup) {
             if (!in_array($pickup->status, ['selesai', 'completed'])) {
@@ -96,6 +158,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             return back()->with('success', 'Rute #1 selesai dijemput! Posisi kurir berpindah ke lokasi ini & rute berikutnya naik menjadi Rute #1.');
         })->name('kurir.pickups.complete');
+
+        // Route Kurir Mengajukan Reschedule (Tanggal + Sesi Pagi / Sesi Sore)
+        Route::post('/mitra-kurir/pickups/{pickup}/reschedule', function (Request $request, Pickup $pickup) {
+            $request->validate([
+                'proposed_date'     => 'required|date|after_or_equal:today',
+                'proposed_session'  => 'required|in:Sesi Pagi,Sesi Sore',
+                'reschedule_reason' => 'required|string|max:255',
+            ]);
+
+            $jam = $request->proposed_session === 'Sesi Pagi' ? '08:00:00' : '15:00:00';
+            $proposedDateTime = $request->proposed_date . ' ' . $jam;
+
+            $pickup->update([
+                'status'                  => 'menunggu_konfirmasi_reschedule',
+                'proposed_pickup_time'    => $proposedDateTime,
+                'reschedule_reason'       => $request->reschedule_reason . ' (' . $request->proposed_session . ')',
+                'reschedule_requested_at' => now(),
+                'reschedule_expires_at'   => now()->addHours(24),
+                'reschedule_by'           => 'kurir',
+            ]);
+
+            return back()->with('success', "Permintaan pemindahan jadwal ke {$request->proposed_date} ({$request->proposed_session}) berhasil dikirim ke customer.");
+        })->name('kurir.pickups.reschedule');
     });
 
     // --- FITUR MITRA KAFE ---
@@ -113,119 +198,113 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-    // --- PENGAJUAN KERJA SAMA KAFE (PUBLIK / TANPA LOGIN) ---
-    Route::get('/gabung-kafe', function () {
-        return view('cafe-join');
-    })->name('cafe-join.create');
+// --- PENGAJUAN KERJA SAMA KAFE (PUBLIK / TANPA LOGIN) ---
+Route::get('/gabung-kafe', function () {
+    return view('cafe-join');
+})->name('cafe-join.create');
 
-    Route::post('/gabung-kafe', function (Request $request) {
-        $validated = $request->validate([
-            'cafe_name'      => 'required|string|max:120',
-            'pic_name'       => 'required|string|max:120',
-            'email'          => 'required|email|max:150|unique:cafe_partnerships,email',
-            'password'       => 'required|string|min:8|confirmed',
-            'whatsapp'       => 'required|string|max:25',
-            'zone'           => 'required|in:Surabaya',
-            'address'        => 'required|string|max:500',
-            'promo_proposal' => 'nullable|string|max:255',
-        ]);
+Route::post('/gabung-kafe', function (Request $request) {
+    $validated = $request->validate([
+        'cafe_name'      => 'required|string|max:120',
+        'pic_name'       => 'required|string|max:120',
+        'email'          => 'required|email|max:150|unique:cafe_partnerships,email',
+        'password'       => 'required|string|min:8|confirmed',
+        'whatsapp'       => 'required|string|max:25',
+        'zone'           => 'required|in:Surabaya',
+        'address'        => 'required|string|max:500',
+        'promo_proposal' => 'nullable|string|max:255',
+    ]);
 
-        $validated['password'] = Hash::make($validated['password']);
+    $validated['password'] = Hash::make($validated['password']);
 
-        CafePartnership::create($validated);
+    CafePartnership::create($validated);
 
-        return redirect()->route('cafe-join.create')
-            ->with('success', 'Pengajuan kerja sama berhasil dikirim! Setelah disetujui Admin, Anda dapat langsung login menggunakan email dan password yang Anda daftarkan.');
-    })->name('cafe-join.store');
+    return redirect()->route('cafe-join.create')
+        ->with('success', 'Pengajuan kerja sama berhasil dikirim! Setelah disetujui Admin, Anda dapat langsung login menggunakan email dan password yang Anda daftarkan.');
+})->name('cafe-join.store');
 
+// --- FITUR ADMIN ECO-RECYCLE ---
+Route::middleware('role:admin')->group(function () {
+    Route::get('/admin/dashboard', function () {
+        $partnerships = CafePartnership::latest()->get();
+        return view('dashboard-admin', compact('partnerships'));
+    })->name('admin.dashboard');
 
-    // --- FITUR ADMIN ECO-RECYCLE ---
-    Route::middleware('role:admin')->group(function () {
-        Route::get('/admin/dashboard', function () {
-            $partnerships = CafePartnership::latest()->get();
-            return view('dashboard-admin', compact('partnerships'));
-        })->name('admin.dashboard');
+    // Setujui Pengajuan Kafe & Otomatis Buat Akun Login mitra_kafe
+    Route::post('/admin/partnerships/{partnership}/approve', function (CafePartnership $partnership) {
+        if ($partnership->status === 'approved') {
+            return back()->with('success', 'Pengajuan ini sudah disetujui sebelumnya.');
+        }
 
-        // Setujui Pengajuan Kafe & Otomatis Buat Akun Login mitra_kafe
-        Route::post('/admin/partnerships/{partnership}/approve', function (CafePartnership $partnership) {
-            if ($partnership->status === 'approved') {
-                return back()->with('success', 'Pengajuan ini sudah disetujui sebelumnya.');
-            }
+        $existingUser = User::where('email', $partnership->email)->first();
 
-            $existingUser = User::where('email', $partnership->email)->first();
-            $tempPassword = 'kafe' . rand(1000, 9999);
+        if (!$existingUser) {
+            User::create([
+                'name'     => $partnership->cafe_name,
+                'email'    => $partnership->email,
+                'password' => $partnership->password ?? Hash::make('password123'),
+                'role'     => 'mitra_kafe',
+            ]);
+            $msg = "Pengajuan {$partnership->cafe_name} disetujui! Akun mitra_kafe ({$partnership->email}) aktif dan siap login dengan password yang didaftarkan kafe.";
+        } else {
+            $existingUser->update([
+                'role' => 'mitra_kafe',
+            ]);
+            $msg = "Pengajuan {$partnership->cafe_name} disetujui! Akun {$partnership->email} diperbarui menjadi role mitra_kafe.";
+        }
 
-            if (!$existingUser) {
-                User::create([
-                    'name'     => $partnership->cafe_name,
-                    'email'    => $partnership->email,
-                    'password' => $partnership->password ?? Hash::make('password123'),
-                    'role'     => 'mitra_kafe',
-                ]);
-                $msg = "Pengajuan {$partnership->cafe_name} disetujui! Akun mitra_kafe ({$partnership->email}) aktif dan siap login dengan password yang didaftarkan kafe.";
-            } else {
-                $existingUser->update([
-                    'role' => 'mitra_kafe',
-                ]);
-                $msg = "Pengajuan {$partnership->cafe_name} disetujui! Akun {$partnership->email} diperbarui menjadi role mitra_kafe.";
-            }
+        $partnership->update(['status' => 'approved']);
+        Mail::to($partnership->email)->send(new CafePartnershipApprovedMail($partnership));
 
-            $partnership->update(['status' => 'approved']);
+        return back()->with('success', $msg);
+    })->name('admin.partnerships.approve');
 
-            return back()->with('success', $msg);
-        })->name('admin.partnerships.approve');
+    // Tolak Pengajuan Kafe
+    Route::post('/admin/partnerships/{partnership}/reject', function (CafePartnership $partnership) {
+        $partnership->update(['status' => 'rejected']);
+        return back()->with('success', "Pengajuan {$partnership->cafe_name} telah ditolak.");
+    })->name('admin.partnerships.reject');
+});
 
-        // Tolak Pengajuan Kafe
-        Route::post('/admin/partnerships/{partnership}/reject', function (CafePartnership $partnership) {
-            $partnership->update(['status' => 'rejected']);
-            return back()->with('success', "Pengajuan {$partnership->cafe_name} telah ditolak.");
-        })->name('admin.partnerships.reject');
-    });
+// Halaman Edit Kemitraan Kafe
+Route::get('/admin/partnerships/{partnership}/edit', function (CafePartnership $partnership) {
+    return view('admin.partnerships-edit', compact('partnership'));
+})->name('admin.partnerships.edit');
 
+// Simpan Perubahan Data Kemitraan Kafe (sekaligus sinkron nama & email ke tabel users)
+Route::put('/admin/partnerships/{partnership}', function (Request $request, CafePartnership $partnership) {
+    $validated = $request->validate([
+        'cafe_name'      => 'required|string|max:120',
+        'pic_name'       => 'required|string|max:120',
+        'email'          => 'required|email|max:150|unique:cafe_partnerships,email,' . $partnership->id,
+        'whatsapp'       => 'required|string|max:25',
+        'zone'           => 'required|in:Surabaya',
+        'address'        => 'required|string|max:500',
+        'promo_proposal' => 'nullable|string|max:255',
+        'status'         => 'required|in:pending,approved,rejected',
+    ]);
 
-    // Halaman Edit Kemitraan Kafe
-    Route::get('/admin/partnerships/{partnership}/edit', function (CafePartnership $partnership) {
-        return view('admin.partnerships-edit', compact('partnership'));
-    })->name('admin.partnerships.edit');
+    $oldEmail = $partnership->email;
+    $partnership->update($validated);
 
-    // Simpan Perubahan Data Kemitraan Kafe (sekaligus sinkron nama & email ke tabel users)
-    Route::put('/admin/partnerships/{partnership}', function (Request $request, CafePartnership $partnership) {
-        $validated = $request->validate([
-            'cafe_name'      => 'required|string|max:120',
-            'pic_name'       => 'required|string|max:120',
-            'email'          => 'required|email|max:150|unique:cafe_partnerships,email,' . $partnership->id,
-            'whatsapp'       => 'required|string|max:25',
-            'zone'           => 'required|in:Surabaya',
-            'address'        => 'required|string|max:500',
-            'promo_proposal' => 'nullable|string|max:255',
-            'status'         => 'required|in:pending,approved,rejected',
-        ]);
+    User::where('email', $oldEmail)->where('role', 'mitra_kafe')->update([
+        'name'  => $validated['cafe_name'],
+        'email' => $validated['email'],
+    ]);
 
-        $oldEmail = $partnership->email;
-        $partnership->update($validated);
+    return redirect()->route('admin.dashboard')
+        ->with('success', "Data kafe {$partnership->cafe_name} berhasil diperbarui!");
+})->name('admin.partnerships.update');
 
-        // Ikut perbarui nama & email akun login mitra_kafe jika sudah ada
-        User::where('email', $oldEmail)->where('role', 'mitra_kafe')->update([
-            'name'  => $validated['cafe_name'],
-            'email' => $validated['email'],
-        ]);
+// Hapus Kemitraan Kafe + Akun Login mitra_kafe terkait
+Route::delete('/admin/partnerships/{partnership}', function (CafePartnership $partnership) {
+    $cafeName = $partnership->cafe_name;
 
-        return redirect()->route('admin.dashboard')
-            ->with('success', "Data kafe {$partnership->cafe_name} berhasil diperbarui!");
-    })->name('admin.partnerships.update');
+    User::where('email', $partnership->email)->where('role', 'mitra_kafe')->delete();
+    $partnership->delete();
 
-    // Hapus Kemitraan Kafe + Akun Login mitra_kafe terkait
-    Route::delete('/admin/partnerships/{partnership}', function (CafePartnership $partnership) {
-        $cafeName = $partnership->cafe_name;
-
-        // Hapus akun login mitra_kafe terlebih dahulu
-        User::where('email', $partnership->email)->where('role', 'mitra_kafe')->delete();
-
-        // Hapus data pengajuan kafe
-        $partnership->delete();
-
-        return redirect()->route('admin.dashboard')
-            ->with('success', "Kafe {$cafeName} beserta akun loginnya berhasil dihapus.");
-    })->name('admin.partnerships.destroy');
+    return redirect()->route('admin.dashboard')
+        ->with('success', "Kafe {$cafeName} beserta akun loginnya berhasil dihapus.");
+})->name('admin.partnerships.destroy');
 
 require __DIR__.'/auth.php';
