@@ -29,16 +29,35 @@
             box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
         }
     </style>
+    
+    @if(session('success'))
+    <div class="p-3 bg-emerald-100 text-emerald-800 rounded-xl text-sm">{{ session('success') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="p-3 bg-rose-100 text-rose-800 rounded-xl text-sm">
+            {{ $errors->first() }}
+        </div>
+    @endif
 
     @php
-        // 1. Ambil semua pengajuan Pickup yang masih aktif (bukan Drop-off & belum selesai)
+        // 1. Ambil tanggal & sesi yang dipilih kurir (default: hari ini & Sesi Pagi)
+        $selectedDate = request('tanggal', now()->toDateString());
+        $selectedSession = in_array(request('sesi'), ['Sesi Pagi', 'Sesi Sore']) ? request('sesi') : 'Sesi Pagi';
+
+        // 2. Ambil pengajuan Pickup aktif + usulan reschedule dari customer
         $rawPickups = \App\Models\Pickup::with('user')
-            ->whereNotIn('status', ['completed', 'selesai', 'rejected', 'ditolak', 'cancelled'])
+            ->where(function ($q) {
+                $q->whereNotIn('status', ['selesai', 'completed', 'dibatalkan', 'menunggu_konfirmasi_reschedule'])
+                ->orWhere(function ($q2) {
+                    $q2->where('status', 'menunggu_konfirmasi_reschedule')
+                        ->where('reschedule_by', 'customer');
+                });
+            })
             ->where('address', 'not like', '[DROP-OFF%')
             ->orderBy('created_at', 'asc')
             ->get();
 
-        // 2. Fungsi Deteksi Zona Surabaya (Barat, Pusat, Timur, Selatan, Utara)
+        // 3. Fungsi Deteksi Zona Surabaya (Barat, Pusat, Timur, Selatan, Utara)
         $detectSurabayaZone = function ($address, $lat = null, $lng = null) {
             $addr = strtolower($address ?? '');
 
@@ -58,7 +77,6 @@
                 }
             }
 
-            // Fallback berdasarkan koordinat GPS Surabaya jika nama kecamatan tidak tertulis
             if ($lat && $lng) {
                 if ($lng < 112.695) return 'Surabaya Barat';
                 if ($lat > -7.245) return 'Surabaya Utara';
@@ -70,14 +88,19 @@
             return 'Surabaya Pusat';
         };
 
-        // 3. Perkaya setiap pickup dengan Zona, Sesi, dan Koordinat GPS
+        // 4. Perkaya setiap pickup dengan Zona, Sesi, Tanggal Efektif, dan Koordinat GPS
         $enrichedPickups = $rawPickups->map(function ($item) use ($detectSurabayaZone) {
             $notes = $item->notes ?? '';
 
-            // Ekstrak Sesi (Pagi / Sore)
-            $session = str_contains($notes, 'Sesi Sore') ? 'Sesi Sore' : 'Sesi Pagi';
+            if ($item->proposed_pickup_time) {
+                $parsedTime = \Carbon\Carbon::parse($item->proposed_pickup_time);
+                $effectiveDate = $parsedTime->toDateString();
+                $session = ((int) $parsedTime->format('H')) >= 13 ? 'Sesi Sore' : 'Sesi Pagi';
+            } else {
+                $effectiveDate = \Carbon\Carbon::parse($item->created_at)->toDateString();
+                $session = str_contains($notes, 'Sesi Sore') ? 'Sesi Sore' : 'Sesi Pagi';
+            }
 
-            // Ekstrak Koordinat GPS dari notes: GPS:-7.275713,112.687513
             $lat = null;
             $lng = null;
             if (preg_match('/GPS:(-?\d+\.\d+),(-?\d+\.\d+)/', $notes, $matches)) {
@@ -87,7 +110,6 @@
 
             $zone = $detectSurabayaZone($item->address, $lat, $lng);
 
-            // Fallback koordinat default per zona jika data lama belum punya tag GPS
             $zoneDefaults = [
                 'Surabaya Barat'   => [-7.2757, 112.6750],
                 'Surabaya Pusat'   => [-7.2655, 112.7420],
@@ -101,43 +123,82 @@
 
             $item->detected_zone = $zone;
             $item->detected_session = $session;
+            $item->effective_date = $effectiveDate;
             $item->lat = $lat;
             $item->lng = $lng;
             return $item;
         });
 
-       // 4. Deteksi Otomatis Wilayah Tugas Kurir dari Nama/Email Akun yang Login
+        // 4b. Deteksi Otomatis Wilayah Tugas Kurir ($selectedZone didefinisikan di sini!)
         $allZones = ['Surabaya Barat', 'Surabaya Pusat', 'Surabaya Timur', 'Surabaya Selatan', 'Surabaya Utara'];
         $kurirIdentity = strtolower((auth()->user()->name ?? '') . ' ' . (auth()->user()->email ?? ''));
         $assignedZone = null;
 
         foreach ($allZones as $z) {
-            $keyword = strtolower(str_replace('Surabaya ', '', $z)); // barat, pusat, timur, selatan, utara
+            $keyword = strtolower(str_replace('Surabaya ', '', $z));
             if (str_contains($kurirIdentity, $keyword)) {
                 $assignedZone = $z;
                 break;
             }
         }
-
-        // Jika kurir punya wilayah tetap (misal kurir.pusat@...), kunci ke wilayahnya!
         $selectedZone = $assignedZone ?? (in_array(request('zona'), $allZones) ? request('zona') : 'Surabaya Pusat');
-        $selectedSession = in_array(request('sesi'), ['Sesi Pagi', 'Sesi Sore']) ? request('sesi') : 'Sesi Pagi';
 
-        // Hitung jumlah antrean per zona untuk badge info
+        $selectedCarbon = \Carbon\Carbon::parse($selectedDate);
+        $selectedWeekday = $selectedCarbon->isoWeekday(); // 1=Senin ... 7=Minggu
+
+        $activePickupsOnDate = $enrichedPickups->filter(function ($item) use ($selectedDate, $selectedWeekday) {
+            // Jika tanggal ini diliburkan customer, sembunyikan dari kurir
+            $skipped = $item->skipped_dates ?? [];
+            if (in_array($selectedDate, $skipped)) {
+                return false;
+            }
+
+            // Jika ada reschedule (proposed_pickup_time), ikuti tanggal efektif hasil reschedule
+            if ($item->proposed_pickup_time) {
+                return $item->effective_date === $selectedDate;
+            }
+
+            $startDate = $item->pickup_date
+                ? \Carbon\Carbon::parse($item->pickup_date)->toDateString()
+                : $item->effective_date;
+
+            // Belum masuk tanggal mulai
+            if ($selectedDate < $startDate) {
+                return false;
+            }
+
+            // Jika bukan rutin (sekali jemput), wajib tanggalnya persis sama
+            if (!$item->is_recurring) {
+                return $startDate === $selectedDate;
+            }
+
+            // Jika rutin setiap hari (recurring_days kosong/null)
+            $days = $item->recurring_days;
+            if (empty($days)) {
+                return true;
+            }
+
+            // Jika rutin di hari tertentu (misal Senin & Kamis)
+            return in_array($selectedWeekday, array_map('intval', $days));
+        });
+
+        $pagiCount = $activePickupsOnDate->where('detected_session', 'Sesi Pagi')->count();
+        $soreCount = $activePickupsOnDate->where('detected_session', 'Sesi Sore')->count();
+
         $zoneCounts = [];
         foreach ($allZones as $z) {
-            $zoneCounts[$z] = $enrichedPickups->where('detected_zone', $z)->where('detected_session', $selectedSession)->count();
+            $zoneCounts[$z] = $activePickupsOnDate
+                ->where('detected_zone', $z)
+                ->where('detected_session', $selectedSession)
+                ->count();
         }
 
-        // Ambil KHUSUS pesanan di zona & sesi kurir aktif ini (zona lain tidak akan masuk ke kurir ini)
-        $filteredPickups = $enrichedPickups
+        $filteredPickups = $activePickupsOnDate
             ->where('detected_zone', $selectedZone)
             ->where('detected_session', $selectedSession)
             ->values();
 
-        // 5. LOGIKA TITIK START KURIR DINAMIS:
-        // Awal sesi: Start dari Base Utama Eco-Recycle (Eco-Hub Surabaya Barat, Jl. Raya Lontar)
-        // Setelah kurir menyelesaikan Rute #1 pada sesi ini: Emoji pickup pindah ke titik lokasi #1 tadi!
+        // 5. LOGIKA TITIK START KURIR DINAMIS
         $baseEcoRecycle = [
             'name' => 'Eco-Hub Surabaya Barat — Jl. Raya Lontar No. 128, Kec. Sambikerep',
             'lat'  => -7.2836,
@@ -145,7 +206,6 @@
             'is_moving' => false,
         ];
 
-        // Jika kurir menekan tombol "Reset ke Base" saat testing, paksa mulai dari Base Eco-Hub Lontar
         $forceBase = request()->boolean('reset_base');
 
         $completedToday = null;
@@ -153,7 +213,6 @@
             $completedToday = \App\Models\Pickup::with('user')
                 ->whereIn('status', ['selesai', 'completed'])
                 ->where('address', 'not like', '[DROP-OFF%')
-                // Hanya cek penjemputan yang punya koordinat GPS dari pengajuan aktif (abaikan dummy lama tanpa tag GPS)
                 ->where('notes', 'like', '%GPS:%')
                 ->whereDate('updated_at', today())
                 ->orderByDesc('updated_at')
@@ -194,12 +253,12 @@
         $tpaBenowo = ['name' => 'TPA Benowo (Titik Akhir Pemrosesan)', 'lat' => -7.2165, 'lng' => 112.6255];
 
         $haversine = function ($lat1, $lon1, $lat2, $lon2) {
-            $earthRadius = 6371; // km
+            $earthRadius = 6371;
             $dLat = deg2rad($lat2 - $lat1);
             $dLon = deg2rad($lon2 - $lon1);
             $a = sin($dLat / 2) * sin($dLat / 2) +
-                 cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
-                 sin($dLon / 2) * sin($dLon / 2);
+                cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
+                sin($dLon / 2) * sin($dLon / 2);
             return $earthRadius * (2 * atan2(sqrt($a), sqrt(1 - $a)));
         };
 
@@ -234,14 +293,12 @@
             unset($unvisited[$nearestIndex]);
         }
 
-        // Estimasi jarak dari titik customer terakhir menuju TPA Benowo
         $distToBenowo = count($orderedRoute) > 0
             ? round($haversine($currentLat, $currentLng, $tpaBenowo['lat'], $tpaBenowo['lng']), 1)
             : round($haversine($depot['lat'], $depot['lng'], $tpaBenowo['lat'], $tpaBenowo['lng']), 1);
 
         $totalWeightZone = collect($orderedRoute)->sum('estimated_weight');
 
-        // Siapkan data JSON bersih untuk Leaflet Map
         $mapStopsJson = collect($orderedRoute)->map(function ($stop) {
             return [
                 'order' => $stop->route_order,
@@ -305,15 +362,41 @@
                         </p>
                     </div>
 
-                    <!-- Switcher Sesi Pagi / Sore -->
-                    <div class="inline-flex p-1 rounded-2xl bg-eco-cream border border-eco-sage/40 self-start">
-                        <a href="{{ route('kurir.dashboard', ['zona' => $selectedZone, 'sesi' => 'Sesi Pagi']) }}"
-                           class="px-4 py-2 rounded-xl text-xs font-bold transition {{ $selectedSession === 'Sesi Pagi' ? 'bg-eco-dark text-eco-cream shadow-xs' : 'text-eco-dark hover:bg-white/60' }}">
-                            🌅 Sesi Pagi (08:00 – 11:00)
+                    <div class="flex items-center gap-2 whitespace-nowrap shrink-0">
+                        <!-- Form Filter Tanggal -->
+                        <form method="GET" action="{{ route('kurir.dashboard') }}" class="flex items-center gap-2">
+                            <input type="hidden" name="zona" value="{{ $selectedZone }}">
+                            <input type="hidden" name="sesi" value="{{ $selectedSession }}">
+                            <label for="tanggal" class="text-xs font-semibold text-gray-600">Tanggal:</label>
+                            <input type="date" id="tanggal" name="tanggal" value="{{ $selectedDate }}"
+                                onchange="this.form.submit()"
+                                class="text-xs rounded-xl border-gray-300 focus:border-emerald-600 focus:ring-emerald-600">
+                        </form>
+
+                        <!-- Tombol Reset ke Hari Ini (muncul kalau sedang melihat tanggal lain) -->
+                        @if($selectedDate !== now()->toDateString())
+                            <a href="{{ route('kurir.dashboard', ['zona' => $selectedZone, 'sesi' => $selectedSession]) }}"
+                            class="text-xs font-semibold px-3 py-2 rounded-xl bg-amber-100 text-amber-800 hover:bg-amber-200 transition">
+                                Reset Hari Ini
+                            </a>
+                        @endif
+
+                        <!-- Tombol Sesi Pagi -->
+                        <a href="{{ route('kurir.dashboard', ['zona' => $selectedZone, 'sesi' => 'Sesi Pagi', 'tanggal' => $selectedDate]) }}"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 {{ $selectedSession === 'Sesi Pagi' ? 'bg-eco-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                            Sesi Pagi (08:00 - 11:00)
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $selectedSession === 'Sesi Pagi' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800' }}">
+                                {{ $pagiCount }}
+                            </span>
                         </a>
-                        <a href="{{ route('kurir.dashboard', ['zona' => $selectedZone, 'sesi' => 'Sesi Sore']) }}"
-                           class="px-4 py-2 rounded-xl text-xs font-bold transition {{ $selectedSession === 'Sesi Sore' ? 'bg-eco-dark text-eco-cream shadow-xs' : 'text-eco-dark hover:bg-white/60' }}">
-                            🌇 Sesi Sore (13:30 – 16:30)
+
+                        <!-- Tombol Sesi Sore -->
+                        <a href="{{ route('kurir.dashboard', ['zona' => $selectedZone, 'sesi' => 'Sesi Sore', 'tanggal' => $selectedDate]) }}"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 {{ $selectedSession === 'Sesi Sore' ? 'bg-eco-dark text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                            Sesi Sore (13:30 - 16:30)
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $selectedSession === 'Sesi Sore' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800' }}">
+                                {{ $soreCount }}
+                            </span>
                         </a>
                     </div>
                 </div>
@@ -325,7 +408,7 @@
                             $isActive = $selectedZone === $zoneName;
                             $count = $zoneCounts[$zoneName] ?? 0;
                         @endphp
-                        <a href="{{ route('kurir.dashboard', ['zona' => $zoneName, 'sesi' => $selectedSession]) }}"
+                        <a href="{{ route('kurir.dashboard', ['zona' => $zoneName, 'sesi' => $selectedSession, 'tanggal' => $selectedDate]) }}"
                            class="p-3.5 rounded-2xl border-2 transition flex items-center justify-between {{ $isActive ? 'border-eco-dark bg-eco-dark text-white shadow-sm' : 'border-gray-200 bg-eco-cream/40 text-eco-dark hover:border-eco-sage' }}">
                             <div>
                                 <span class="text-[10px] uppercase tracking-wider font-bold block {{ $isActive ? 'text-eco-sage' : 'text-gray-500' }}">
@@ -478,27 +561,40 @@
                                             <p class="text-gray-500">♻️ Kategori: <strong>{{ $stop->waste_type }}</strong></p>
                                         </div>
 
-                                        <!-- Aksi Kurir: Navigasi Maps & Form Verifikasi Timbangan Selesai -->
-                                        <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-                                            <a href="https://www.google.com/maps/dir/?api=1&destination={{ $stop->lat }},{{ $stop->lng }}"
-                                               target="_blank" rel="noopener noreferrer"
-                                               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-eco-cream border border-gray-300 text-eco-dark font-bold text-xs transition">
-                                                <span>🧭 Navigasi Maps</span>
-                                            </a>
+                                        {{-- Baris Aksi Rapi (2 Baris Terpisah) --}}
+                                        <div class="mt-3 pt-3 border-t border-gray-100 space-y-2">
+                                            {{-- Baris 1: Navigasi Maps (Kiri) | Input Berat & Selesai (Kanan) --}}
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <a href="https://www.google.com/maps/dir/?api=1&destination={{ urlencode($stop->address) }}"
+                                                target="_blank"
+                                                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-700 transition">
+                                                    <span>🧭</span> Navigasi Maps
+                                                </a>
 
-                                            <form action="{{ route('kurir.pickups.complete', $stop->id) }}" method="POST" class="flex items-center gap-1.5">
-                                                @csrf
-                                                @method('PATCH')
-                                                <input type="number" step="0.1" min="0.1" name="actual_weight"
-                                                       value="{{ number_format($stop->estimated_weight, 1, '.', '') }}"
-                                                       title="Berat aktual hasil timbang (kg)"
-                                                       class="w-16 rounded-xl border-gray-300 focus:border-eco-dark focus:ring-eco-dark text-xs font-bold text-center py-1.5">
-                                                <button type="submit"
-                                                        onclick="return confirm('Selesaikan penjemputan #{{ $stop->route_order }} atas nama {{ $stop->user->name ?? 'Customer' }}?')"
-                                                        class="px-3.5 py-2 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-xs transition shadow-xs">
-                                                    ✓ Selesai
-                                                </button>
-                                            </form>
+                                                <form action="{{ route('kurir.pickups.complete', $stop->id) }}" method="POST" class="flex items-center gap-1.5">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <div class="relative flex items-center">
+                                                        <input type="number" step="0.1" min="0.1" name="actual_weight"
+                                                            value="{{ number_format($stop->estimated_weight, 1, '.', '') }}"
+                                                            title="Berat aktual hasil timbang (kg)"
+                                                            class="w-20 rounded-xl border-gray-300 focus:border-eco-dark focus:ring-eco-dark text-xs font-bold text-center py-2 pr-6">
+                                                        <span class="absolute right-2 text-[10px] font-semibold text-gray-400">kg</span>
+                                                    </div>
+                                                    <button type="submit"
+                                                            onclick="return confirm('Selesaikan penjemputan #{{ $stop->route_order }} atas nama {{ addslashes($stop->user->name ?? 'Customer') }}?')"
+                                                            class="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-xs transition whitespace-nowrap">
+                                                        ✓ Selesai
+                                                    </button>
+                                                </form>
+                                            </div>
+
+                                            {{-- Baris 2: Tombol Reschedule Full-Width --}}
+                                            <button type="button"
+                                                    onclick="openRescheduleModal({{ $stop->id }}, '{{ addslashes($stop->user->name ?? 'Customer') }}')"
+                                                    class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition">
+                                                <span>📅</span> Reschedule / Pindah Jadwal
+                                            </button>
                                         </div>
                                     </div>
                                 @endforeach
@@ -594,5 +690,233 @@
                 map.fitBounds(polyline.getBounds(), { padding: [45, 45] });
             }
         });
+    </script>
+
+    {{-- Popup Modal Reschedule Kurir (Tanggal + Sesi Pagi / Sesi Sore) --}}
+    <div id="rescheduleModal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-eco-sage/30 overflow-hidden">
+            {{-- Header Modal --}}
+            <div class="flex items-center justify-between px-5 py-4 bg-amber-50 border-b border-amber-100">
+                <div>
+                    <h3 class="font-bold text-base text-amber-900">Ajukan Pemindahan Jadwal</h3>
+                    <p id="rescheduleCustomerName" class="text-xs text-amber-700 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeRescheduleModal()"
+                        class="text-amber-800 hover:text-amber-950 text-xl font-bold leading-none px-1">
+                    &times;
+                </button>
+            </div>
+
+            {{-- Form Modal --}}
+            <form id="rescheduleForm" method="POST" class="p-5 space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-eco-dark mb-1">
+                            Tanggal Baru
+                        </label>
+                        <input type="date" name="proposed_date" min="{{ now()->format('Y-m-d') }}" required
+                            class="w-full text-sm rounded-xl border-gray-300 focus:border-amber-500 focus:ring-amber-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-eco-dark mb-1">
+                            Pilih Sesi
+                        </label>
+                        <select name="proposed_session" required
+                                class="w-full text-sm rounded-xl border-gray-300 focus:border-amber-500 focus:ring-amber-500">
+                            <option value="Sesi Pagi">Sesi Pagi</option>
+                            <option value="Sesi Sore">Sesi Sore</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-eco-dark mb-1">
+                        Alasan Pindah Jadwal
+                    </label>
+                    <select name="reschedule_reason" required
+                            class="w-full text-sm rounded-xl border-gray-300 focus:border-amber-500 focus:ring-amber-500">
+                        <option value="">-- Pilih Alasan --</option>
+                        <option value="Pemilik rumah tidak ada">Pemilik rumah tidak ada</option>
+                        <option value="Sampah belum siap / tidak ada">Sampah belum siap / tidak ada</option>
+                        <option value="Akses lokasi terkendala">Akses lokasi terkendala</option>
+                    </select>
+                </div>
+
+                <p class="text-[11px] text-gray-500 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+                    Customer memiliki waktu <strong>24 jam</strong> untuk menyetujui atau memilih sesi lain. Jika tidak direspons, penjemputan akan dibatalkan otomatis.
+                </p>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeRescheduleModal()"
+                            class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 transition">
+                        Kirim Permintaan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const depot = @json($depot);
+            const stops = @json($mapStopsJson);
+            const tpaBenowo = @json($tpaBenowo);
+
+            const map = L.map('courierRouteMap').setView([depot.lat, depot.lng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            const routeCoordinates = [];
+
+            // 1. Pin Start: Pos Armada Zona
+            const depotIcon = L.divIcon({
+                className: '',
+                html: `<div class="route-pin-hub" style="width:36px;height:36px;">🚚</div>`,
+                iconSize: [36, 36],
+                iconAnchor: [18, 18]
+            });
+
+            L.marker([depot.lat, depot.lng], { icon: depotIcon })
+                .addTo(map)
+                .bindPopup(`<strong>START ARMADA:</strong><br>${depot.name}`);
+
+            routeCoordinates.push([depot.lat, depot.lng]);
+
+            // 2. Pin Setiap Titik Customer Sesuai Urutan Rute (1, 2, 3...)
+            stops.forEach(stop => {
+                const stopIcon = L.divIcon({
+                    className: '',
+                    html: `<div class="route-pin-badge" style="width:36px;height:36px;">${stop.order}</div>`,
+                    iconSize: [36, 36],
+                    iconAnchor: [18, 18]
+                });
+
+                const popupHtml = `
+                    <div style="min-width:190px;font-family:sans-serif;">
+                        <div style="font-weight:800;color:#1B4332;font-size:13px;">Tujuan #${stop.order}: ${stop.name}</div>
+                        <div style="font-size:11px;color:#4B5563;margin:4px 0;">${stop.address}</div>
+                        <div style="font-size:11px;font-weight:700;color:#065F46;">${stop.waste_type} (${stop.weight} kg)</div>
+                        <a href="${stop.gmaps_url}" target="_blank" style="display:inline-block;margin-top:6px;padding:4px 10px;background:#1B4332;color:#fff;border-radius:8px;text-decoration:none;font-size:11px;font-weight:700;">
+                            🧭 Buka Google Maps
+                        </a>
+                    </div>
+                `;
+
+                L.marker([stop.lat, stop.lng], { icon: stopIcon })
+                    .addTo(map)
+                    .bindPopup(popupHtml);
+
+                routeCoordinates.push([stop.lat, stop.lng]);
+            });
+
+            // 3. Gambarkan Garis Rute Penjemputan
+            if (routeCoordinates.length > 1) {
+                const polyline = L.polyline(routeCoordinates, {
+                    color: '#1B4332',
+                    weight: 4,
+                    opacity: 0.85,
+                    dashArray: '8, 8'
+                }).addTo(map);
+
+                map.fitBounds(polyline.getBounds(), { padding: [45, 45] });
+            }
+        });
+    </script>
+
+    {{-- Popup Modal Reschedule Kurir (Tanggal + Sesi Pagi / Sesi Sore) --}}
+    <div id="rescheduleModal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-eco-sage/30 overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 bg-amber-50 border-b border-amber-100">
+                <div>
+                    <h3 class="font-bold text-base text-amber-900">Ajukan Pemindahan Jadwal</h3>
+                    <p id="rescheduleCustomerName" class="text-xs text-amber-700 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeRescheduleModal()"
+                        class="text-amber-800 hover:text-amber-950 text-xl font-bold leading-none px-1">
+                    &times;
+                </button>
+            </div>
+
+            <form id="rescheduleForm" method="POST" class="p-5 space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-eco-dark mb-1">Tanggal Baru</label>
+                        <input type="date" name="proposed_date" min="{{ now()->format('Y-m-d') }}" required
+                            class="w-full text-sm rounded-xl border-gray-300 focus:border-amber-500 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-eco-dark mb-1">Pilih Sesi</label>
+                        <select name="proposed_session" required
+                                class="w-full text-sm rounded-xl border-gray-300 focus:border-amber-500 focus:ring-amber-500">
+                            <option value="Sesi Pagi">Sesi Pagi</option>
+                            <option value="Sesi Sore">Sesi Sore</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-eco-dark mb-1">Alasan Pindah Jadwal</label>
+                    <select name="reschedule_reason" required
+                            class="w-full text-sm rounded-xl border-gray-300 focus:border-amber-500 focus:ring-amber-500">
+                        <option value="">-- Pilih Alasan --</option>
+                        <option value="Pemilik rumah tidak ada">Pemilik rumah tidak ada</option>
+                        <option value="Sampah belum siap / tidak ada">Sampah belum siap / tidak ada</option>
+                        <option value="Akses lokasi terkendala">Akses lokasi terkendala</option>
+                    </select>
+                </div>
+
+                <p class="text-[11px] text-gray-500 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+                    Customer memiliki waktu <strong>24 jam</strong> untuk menyetujui atau memilih sesi lain. Jika tidak direspons, penjemputan akan dibatalkan otomatis.
+                </p>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeRescheduleModal()"
+                            class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 transition">
+                        Kirim Permintaan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function openRescheduleModal(pickupId, customerName) {
+        const modal = document.getElementById('rescheduleModal');
+        const form = document.getElementById('rescheduleForm');
+        const nameEl = document.getElementById('rescheduleCustomerName');
+
+        form.action = `/mitra-kurir/pickups/${pickupId}/reschedule`;
+        nameEl.textContent = `Customer: ${customerName}`;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeRescheduleModal() {
+        const modal = document.getElementById('rescheduleModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    document.getElementById('rescheduleModal')?.addEventListener('click', function (e) {
+        if (e.target === this) {
+            closeRescheduleModal();
+        }
+    });
     </script>
 </x-app-layout>

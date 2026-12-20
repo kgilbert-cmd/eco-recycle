@@ -19,9 +19,9 @@ export default {
                 }
             },
             fontFamily: {
-                heading: ['Lora', ...defaultTheme.fontFamily.serif],
-                sans: ['Inter', ...defaultTheme.fontFamily.sans],
-            },
+            // Ganti 'Nama Font Landing Page' dengan font aslimu (misal: 'Plus Jakarta Sans', 'Poppins', 'Inter', 'Playfair Display', dll.)
+            sans: ['Nama Font Landing Page', ...defaultTheme.fontFamily.sans],
+        },
         },
     },
 

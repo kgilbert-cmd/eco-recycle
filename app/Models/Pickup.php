@@ -16,9 +16,27 @@ class Pickup extends Model
         'address',
         'notes',
         'status',
-    ];
+        'proposed_pickup_time',
+        'reschedule_reason',
+        'reschedule_requested_at',
+        'reschedule_expires_at',
+        'reschedule_by',
+        'pickup_date',
+        'is_recurring',
+        'recurring_days',
+        'skipped_dates',
+        ];
 
-    // Relasi ke User (Warga yang mengajukan)
+        protected $casts = [
+        'proposed_pickup_time' => 'datetime',
+        'reschedule_requested_at' => 'datetime',
+        'reschedule_expires_at' => 'datetime',
+        'pickup_date' => 'date',
+        'is_recurring' => 'boolean',
+        'recurring_days' => 'array',
+        'skipped_dates' => 'array',
+        ];
+
     public function user()
     {
         return $table = $this->belongsTo(User::class);

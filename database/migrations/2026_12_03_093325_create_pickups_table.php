@@ -19,7 +19,7 @@ return new class extends Migration
         $table->decimal('estimated_weight', 8, 2); // Perkiraan berat (kg)
         $table->text('address'); // Alamat penjemputan
         $table->text('notes')->nullable(); // Catatan tambahan (opsional)
-        $table->enum('status', ['pending', 'diproses', 'selesai', 'dibatalkan'])->default('pending');
+        $table->string('status')->default('pending');
         $table->timestamps();
         });
     }

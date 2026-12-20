@@ -158,6 +158,54 @@
                                     </a>
                                 </div>
                             </div>
+
+                            <!-- 👇👇👇 TEMPEL DI SINI (Tanggal Mulai & Penjemputan Rutin) 👇👇👇 -->
+                            <div class="mt-4">
+                                <label for="pickup_date" class="block text-[11px] font-bold text-eco-dark uppercase tracking-wider mb-1">
+                                    Tanggal Penjemputan <span class="text-red-500">*</span>
+                                </label>
+                                <input type="date" id="pickup_date" name="pickup_date"
+                                       value="{{ old('pickup_date', date('Y-m-d')) }}"
+                                       min="{{ date('Y-m-d') }}" required
+                                       class="w-full rounded-xl border-gray-300 text-sm focus:border-emerald-600 focus:ring-emerald-600">
+                            </div>
+
+                            <!-- Checkbox Rutin -->
+                            <div class="mt-3 p-4 rounded-xl border border-emerald-200 bg-emerald-50/50">
+                                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                                    <input type="checkbox" id="is_recurring" name="is_recurring" value="1"
+                                           {{ old('is_recurring') ? 'checked' : '' }}
+                                           onchange="document.getElementById('recurring-options').classList.toggle('hidden', !this.checked)"
+                                           class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-600">
+                                    <span class="text-sm font-semibold text-gray-800">Jadikan penjemputan rutin</span>
+                                </label>
+                                <p class="text-xs text-gray-500 mt-1 ml-6">Kurir akan otomatis menjemput sesuai jadwal tanpa perlu isi form ulang.</p>
+
+                                <!-- Pilihan Hari (muncul hanya jika dicentang) -->
+                                <div id="recurring-options" class="mt-3 ml-6 {{ old('is_recurring') ? '' : 'hidden' }}">
+                                    <p class="text-xs font-semibold text-gray-700 mb-2">Pilih jadwal pengulangan:</p>
+                                    <div class="flex flex-wrap gap-2">
+                                        <label class="cursor-pointer">
+                                            <input type="checkbox" id="every_day" name="recurring_mode" value="daily"
+                                                   class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-600"
+                                                   onchange="if(this.checked){ document.querySelectorAll('.day-cb').forEach(c => c.checked = false); }">
+                                            <span class="text-xs font-medium text-gray-800 ml-1">Setiap Hari</span>
+                                        </label>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-2 mt-2">
+                                        @foreach ([1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'] as $num => $dayName)
+                                            <label class="cursor-pointer flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-gray-200 hover:border-emerald-400">
+                                                <input type="checkbox" name="recurring_days[]" value="{{ $num }}"
+                                                       class="day-cb rounded border-gray-300 text-emerald-600 focus:ring-emerald-600"
+                                                       onchange="if(this.checked){ document.getElementById('every_day').checked = false; }">
+                                                <span class="text-xs text-gray-700">{{ $dayName }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    <p class="text-[11px] text-gray-500 mt-1.5">* Jika tidak ada hari yang dicentang, otomatis dianggap <strong>Setiap Hari</strong>.</p>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- PANEL DROP-OFF: TITIK TUNGGAL SURABAYA BARAT -->

@@ -45,12 +45,14 @@
     <header class="fixed top-0 left-0 right-0 z-50 bg-eco-dark/95 backdrop-blur-md border-b border-white/10 shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
             <a href="{{ url('/') }}" class="flex items-center gap-2.5 group">
-                <div class="w-10 h-10 rounded-2xl bg-eco-sage text-eco-dark flex items-center justify-center text-xl font-bold shadow-sm group-hover:scale-105 transition">
-                    ♻️
+                <div class="w-10 h-10 rounded-2xl bg-eco-sage flex items-center justify-center shadow-sm overflow-hidden group-hover:scale-105 transition">
+                    <img src="{{ asset('images/logo baru rmv bg.png') }}"
+                        alt="Logo Eco-Recycle"
+                        class="w-full h-full object-contain p-1">
                 </div>
                 <div>
                     <span class="font-heading font-extrabold text-lg sm:text-xl tracking-tight text-white block leading-none">
-                        ECO-RECYCLE
+                        Eco-Recycle
                     </span>
                     <span class="text-[10px] font-bold uppercase tracking-widest text-eco-sage">
                         Surabaya
@@ -60,7 +62,7 @@
 
             <!-- Menu Navigasi Desktop -->
             <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-eco-cream/85">
-                <a href="#tentang" class="hover:text-eco-sage transition">Apa itu eco-recycle?</a>
+                <a href="#tentang" class="hover:text-eco-sage transition">Apa itu Eco-Recycle?</a>
                 <a href="#program" class="hover:text-eco-sage transition">Program 3R</a>
                 <a href="#tarif-poin" class="hover:text-eco-sage transition">Tarif Poin</a>
                 <a href="#leaderboard" class="hover:text-eco-sage transition">Leaderboard</a>
@@ -926,7 +928,7 @@
                 <div class="space-y-4">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-full bg-white p-0.5 overflow-hidden flex items-center justify-center shrink-0">
-                            <img src="{{ asset('images/logo-eco-recycle.png') }}"
+                            <img src="{{ asset('images/logo baru.png') }}"
                                 alt="Logo Eco-Recycle Surabaya"
                                 class="w-full h-full object-cover rounded-full">
                         </div>
