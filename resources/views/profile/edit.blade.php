@@ -16,32 +16,26 @@
         </div>
     </x-slot>
 
-    <div class="py-10 bg-[#F3F2EC] min-h-screen">
+    <div class="py-10 bg-eco-cream min-h-screen">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             <!-- Kartu 1: Informasi Profil -->
             <div class="p-6 sm:p-8 bg-white rounded-3xl border border-[#E2E4DC]">
-                <div class="bg-[#F5F4EE] p-5 sm:p-6 rounded-2xl border border-[#E2E4DC]">
-                    <div class="max-w-xl">
-                        @include('profile.partials.update-profile-information-form')
-                    </div>
+                <div class="max-w-xl">
+                    @include('profile.partials.update-profile-information-form')
                 </div>
             </div>
 
             <!-- Kartu 2: Ubah Kata Sandi -->
             <div class="p-6 sm:p-8 bg-white rounded-3xl border border-[#E2E4DC]">
-                <div class="bg-[#F5F4EE] p-5 sm:p-6 rounded-2xl border border-[#E2E4DC]">
-                    <div class="max-w-xl">
-                        @include('profile.partials.update-password-form')
-                    </div>
+                <div class="max-w-xl">
+                    @include('profile.partials.update-password-form')
                 </div>
             </div>
 
             <!-- Kartu 3: Hapus Akun -->
-            <div class="p-6 sm:p-8 bg-white rounded-3xl border border-[#E2E4DC]">
-                <div class="bg-[#FAF5F5] p-5 sm:p-6 rounded-2xl border border-[#EEDCDC]">
-                    <div class="max-w-xl">
-                        @include('profile.partials.delete-user-form')
-                    </div>
+            <div class="p-6 sm:p-8 bg-[#FAF5F5] rounded-3xl border border-[#EEDCDC]">
+                <div class="max-w-xl">
+                    @include('profile.partials.delete-user-form')
                 </div>
             </div>
         </div>

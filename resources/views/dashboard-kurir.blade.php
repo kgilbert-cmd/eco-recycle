@@ -571,7 +571,10 @@
                                                     <span>🧭</span> Navigasi Maps
                                                 </a>
 
-                                                <form action="{{ route('kurir.pickups.complete', $stop->id) }}" method="POST" class="flex items-center gap-1.5">
+                                                <form action="{{ route('kurir.pickups.complete', $stop->id) }}" method="POST"
+                                                    class="flex items-center gap-1.5 form-selesai"
+                                                    data-urutan="{{ $stop->route_order }}"
+                                                    data-nama="{{ $stop->user->name ?? 'Customer' }}">
                                                     @csrf
                                                     @method('PATCH')
                                                     <div class="relative flex items-center">
@@ -582,7 +585,6 @@
                                                         <span class="absolute right-2 text-[10px] font-semibold text-gray-400">kg</span>
                                                     </div>
                                                     <button type="submit"
-                                                            onclick="return confirm('Selesaikan penjemputan #{{ $stop->route_order }} atas nama {{ addslashes($stop->user->name ?? 'Customer') }}?')"
                                                             class="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-xs transition whitespace-nowrap">
                                                         ✓ Selesai
                                                     </button>
@@ -918,5 +920,67 @@
             closeRescheduleModal();
         }
     });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        document.querySelectorAll('.form-selesai').forEach(form => {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const urutan = this.dataset.urutan;
+                const nama = this.dataset.nama;
+                const berat = this.querySelector('input[name="actual_weight"]').value;
+
+                Swal.fire({
+                    showCancelButton: true,
+                    buttonsStyling: false,
+                    reverseButtons: true,
+                    confirmButtonText: 'Ya, Selesaikan',
+                    cancelButtonText: 'Batal',
+                    width: '26rem',
+                    html: `
+                        <div class="text-center pt-1">
+                            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-emerald-100 text-[#2E5339] flex items-center justify-center">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </div>
+
+                            <h3 class="text-lg font-extrabold text-[#2E5339] tracking-tight">
+                                Konfirmasi Penjemputan
+                            </h3>
+                            <p class="text-xs text-stone-500 mt-1">
+                                Pastikan berat hasil timbang sudah sesuai sebelum menyelesaikan tugas.
+                            </p>
+
+                            <div class="mt-4 bg-[#F3EDE0]/70 border border-stone-200/80 rounded-2xl p-3.5 text-left space-y-2 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-stone-500">Urutan Rute</span>
+                                    <span class="font-bold text-[#2E5339] bg-white px-2 py-0.5 rounded-lg border border-stone-200/60">#${urutan}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="text-stone-500 shrink-0">Warga</span>
+                                    <span class="font-bold text-stone-800 truncate">${nama}</span>
+                                </div>
+                                <div class="flex items-center justify-between pt-2 border-t border-stone-200/80">
+                                    <span class="text-stone-500">Berat Aktual</span>
+                                    <span class="font-extrabold text-emerald-800 text-sm">${berat} kg</span>
+                                </div>
+                            </div>
+                        </div>
+                    `,
+                    customClass: {
+                        popup: 'rounded-3xl bg-[#FAF9F6] border border-stone-200 p-5 shadow-xl',
+                        htmlContainer: '!m-0 !p-0',
+                        actions: 'w-full grid grid-cols-2 gap-2.5 mt-5',
+                        confirmButton: 'w-full py-2.5 px-4 rounded-xl bg-[#2E5339] hover:bg-emerald-900 text-[#F3EDE0] font-bold text-xs transition cursor-pointer',
+                        cancelButton: 'w-full py-2.5 px-4 rounded-xl bg-white hover:bg-stone-100 text-stone-600 font-semibold text-xs border border-stone-200 transition cursor-pointer'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        this.submit();
+                    }
+                });
+            });
+        });
     </script>
 </x-app-layout>

@@ -85,13 +85,17 @@
 
             <!-- KIRI: Maskot Beno + Speech Bubble + Stiker Kecil -->
             <div class="hidden md:flex flex-col items-center justify-center relative">
-                <!-- Speech Bubble Sapaan -->
+                <!-- Speech Bubble Sapaan (Dinamis) -->
                 <div class="relative self-end mr-4 mb-2 bg-white border-2 border-[#1E3F35]/15 shadow-lg rounded-3xl px-5 py-3 animate-float-fast">
                     <p class="text-sm font-extrabold text-[#1E3F35] leading-snug">
                         Halo! 👋
                     </p>
                     <p class="text-xs font-medium text-gray-600">
-                        Yuk masuk & setor sampah!
+                        @if (request()->routeIs('register'))
+                            Yuk daftar & mulai setor sampah!
+                        @else
+                            Yuk masuk & setor sampah!
+                        @endif
                     </p>
                     <!-- Segitiga kecil penunjuk ke Beno -->
                     <div class="w-4 h-4 bg-white border-b-2 border-r-2 border-[#1E3F35]/15 rotate-45 absolute -bottom-2 left-8"></div>
@@ -113,36 +117,52 @@
                 <div class="w-48 h-4 rounded-full bg-[#1E3F35]/15 blur-md -mt-4"></div>
             </div>
 
-            <!-- KANAN: Kartu Form Login -->
+            <!-- KANAN: Kartu Form Login / Register -->
             <div class="relative w-full max-w-md mx-auto bg-white/95 backdrop-blur-md px-7 py-8 sm:px-9 sm:py-10 rounded-3xl shadow-xl shadow-[#1E3F35]/10 border border-[#1E3F35]/10">
                 <!-- Pita kecil lucu di pojok kartu -->
                 <div aria-hidden="true" class="hidden sm:flex items-center gap-1 bg-[#E5D3B3] text-[#1E3F35] text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow-sm absolute -top-3 right-6 rotate-2">
                     <span>🌿</span> Eco Member
                 </div>
 
-                <!-- Logo & Heading -->
+                <!-- Logo & Heading (Dinamis) -->
                 <div class="flex flex-col items-center text-center mb-6">
                     <a href="/" class="mb-3 hover:scale-105 transition">
                         <img src="{{ asset('images/logo baru rmv bg.png') }}"
                              alt="Eco-Recycle Surabaya"
                              class="w-20 h-20 object-contain">
                     </a>
-                    <h1 class="text-xl font-bold text-[#1E3F35]">Selamat Datang Kembali!</h1>
-                    <p class="text-xs text-gray-500 mt-1">Masuk ke Akun Eco-Recycle Anda</p>
+                    @if (request()->routeIs('register'))
+                        <h1 class="text-xl font-bold text-[#1E3F35]">Buat Akun Baru</h1>
+                        <p class="text-xs text-gray-500 mt-1">Daftar Akun Eco-Recycle Anda</p>
+                    @else
+                        <h1 class="text-xl font-bold text-[#1E3F35]">Selamat Datang Kembali!</h1>
+                        <p class="text-xs text-gray-500 mt-1">Masuk ke Akun Eco-Recycle Anda</p>
+                    @endif
                 </div>
 
-                <!-- Slot Form (dari login.blade.php) -->
+                <!-- Slot Form (dari login.blade.php / register.blade.php) -->
                 {{ $slot }}
 
-                <!-- Footer Links -->
+                <!-- Footer Links (Dinamis) -->
                 <div class="mt-6 text-center space-y-2">
-                    @if (Route::has('register'))
-                        <p class="text-xs text-gray-600">
-                            Belum punya akun?
-                            <a href="{{ route('register') }}" class="font-bold text-[#1E3F35] hover:underline">
-                                Daftar Sekarang
-                            </a>
-                        </p>
+                    @if (request()->routeIs('register'))
+                        @if (Route::has('login'))
+                            <p class="text-xs text-gray-600">
+                                Sudah punya akun?
+                                <a href="{{ route('login') }}" class="font-bold text-[#1E3F35] hover:underline">
+                                    Login Sekarang
+                                </a>
+                            </p>
+                        @endif
+                    @else
+                        @if (Route::has('register'))
+                            <p class="text-xs text-gray-600">
+                                Belum punya akun?
+                                <a href="{{ route('register') }}" class="font-bold text-[#1E3F35] hover:underline">
+                                    Daftar Sekarang
+                                </a>
+                            </p>
+                        @endif
                     @endif
                     <a href="/" class="inline-block text-xs font-semibold text-[#1E3F35]/70 hover:text-[#1E3F35] transition">
                         ← Kembali ke Beranda

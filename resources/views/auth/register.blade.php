@@ -39,14 +39,11 @@
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
+        <div class="mt-6">
+            <button type="submit"
+                    class="w-full flex justify-center items-center py-3 px-4 rounded-xl bg-[#1E3F35] hover:bg-[#163028] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1E3F35] text-white text-sm font-bold tracking-wide uppercase transition">
+                Daftar Sekarang
+            </button>
         </div>
     </form>
 </x-guest-layout>

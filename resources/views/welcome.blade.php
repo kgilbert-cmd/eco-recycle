@@ -459,13 +459,13 @@
                             <!-- Kanan Kalkulator: Hasil Emisi Karbon & Ekuivalensi Dampak Bumi -->
                             <div class="md:col-span-5 space-y-3.5">
                                 <div class="grid grid-cols-2 gap-2.5">
-                                    <div class="bg-white p-3.5 rounded-2xl border border-eco-sage/35 shadow-xs">
+                                    <div class="bg-white p-3 rounded-2xl border border-eco-sage/35 shadow-xs">
                                         <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Total Sampah</span>
-                                        <span id="totalBeratText" class="font-heading font-extrabold text-xl text-eco-dark mt-0.5 block">11.5 kg</span>
+                                        <span id="totalBeratText" class="font-heading font-extrabold text-lg text-eco-dark mt-0.5 block whitespace-nowrap">11.5 kg</span>
                                     </div>
-                                    <div class="bg-emerald-50/90 p-3.5 rounded-2xl border border-emerald-200 shadow-xs">
+                                    <div class="bg-emerald-50/90 p-3 rounded-2xl border border-emerald-200 shadow-xs">
                                         <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Emisi Berkurang</span>
-                                        <span id="totalKarbonText" class="font-heading font-extrabold text-xl text-emerald-900 mt-0.5 block">33.6 kg</span>
+                                        <span id="totalKarbonText" class="font-heading font-extrabold text-lg text-emerald-900 mt-0.5 block whitespace-nowrap">33.6 kg</span>
                                         <span class="text-[10px] font-semibold text-emerald-700">CO₂e dicegah</span>
                                     </div>
                                 </div>
@@ -475,19 +475,19 @@
                                         Setara Dampak Nyata bagi Bumi
                                     </span>
 
-                                    <div class="flex items-center justify-between text-xs py-1.5 border-b border-gray-100">
-                                        <span class="text-gray-600">🌳 Serapan Pohon Dewasa</span>
-                                        <span id="impactPohon" class="px-2 py-0.5 rounded-md bg-eco-cream font-bold text-eco-dark">~1.6 pohon/thn</span>
+                                    <div class="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-gray-100">
+                                        <span class="text-gray-600 leading-tight">🌳 Serapan Pohon Dewasa</span>
+                                        <span id="impactPohon" style="width: 92px; min-height: 40px;" class="shrink-0 flex items-center justify-center text-center px-2 py-1 rounded-md bg-eco-cream font-bold text-eco-dark leading-tight">~1.6 pohon/thn</span>
                                     </div>
 
-                                    <div class="flex items-center justify-between text-xs py-1.5 border-b border-gray-100">
-                                        <span class="text-gray-600">🛵 Hemat Emisi Motor</span>
-                                        <span id="impactMotor" class="px-2 py-0.5 rounded-md bg-eco-cream font-bold text-eco-dark">~336 km</span>
+                                    <div class="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-gray-100">
+                                        <span class="text-gray-600 leading-tight">🛵 Hemat Emisi Motor</span>
+                                        <span id="impactMotor" style="width: 92px; min-height: 40px;" class="shrink-0 flex items-center justify-center text-center px-2 py-1 rounded-md bg-eco-cream font-bold text-eco-dark leading-tight">~336 km</span>
                                     </div>
 
-                                    <div class="flex items-center justify-between text-xs py-1.5">
-                                        <span class="text-gray-600">✨ Bonus Poin Warga</span>
-                                        <span id="impactPoin" class="px-2 py-0.5 rounded-md bg-emerald-100 font-extrabold text-emerald-900">5.600 Poin</span>
+                                    <div class="flex items-center justify-between gap-2 text-xs py-1.5">
+                                        <span class="text-gray-600 leading-tight">✨ Bonus Poin Warga</span>
+                                        <span id="impactPoin" style="width: 92px; min-height: 40px;" class="shrink-0 flex items-center justify-center text-center px-2 py-1 rounded-md bg-emerald-100 font-extrabold text-emerald-900 leading-tight">5.600 Poin</span>
                                     </div>
                                 </div>
 
