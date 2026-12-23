@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ config('app.name', 'Eco-Recycle') }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo baru rmv bg.png') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 

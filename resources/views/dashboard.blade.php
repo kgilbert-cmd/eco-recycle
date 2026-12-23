@@ -1,34 +1,51 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h2 class="font-heading font-bold text-2xl text-eco-dark leading-tight">
-                    Halo, {{ auth()->user()->name }}! 👋
-                </h2>
-                <p class="text-sm text-gray-600">Selamat datang di Dashboard Warga Eco-Recycle Surabaya.</p>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-eco-sage/20 text-eco-dark border border-eco-sage/40">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                    Akun Pribadi
+                </span>
+                <span class="text-xs font-medium text-stone-500">
+                    {{ now()->translatedFormat('l, d F Y') }}
+                </span>
             </div>
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-eco-cream text-eco-dark border border-eco-sage/40 self-start sm:self-auto">
-                🌱 Akun Pribadi
-            </span>
+            <h2 class="font-heading font-extrabold text-xl sm:text-2xl text-eco-dark leading-tight">
+                Halo, {{ Auth::user()->name }}! 👋
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+                Selamat datang di Dashboard Warga Eco-Recycle Surabaya.
+            </p>
         </div>
-    </x-slot>
+
+        <!-- Aksi Cepat di Kanan -->
+        <div class="flex items-center gap-2">
+            <a href="{{ route('pickups.index') }}"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-eco-dark text-white text-xs font-semibold hover:bg-eco-dark/90 transition">
+                + Jadwalkan Setor
+            </a>
+        </div>
+    </div>
+</x-slot>
 
     @php
         $user = auth()->user();
         $points = $user->points ?? 0;
-        $isSilver = $points >= 5000;
+        $totalPoints = $user->total_points ?? 0;
+        $isSilver = $totalPoints >= 5000;
         $targetPoints = 5000;
-        $progress = min(100, ($points / $targetPoints) * 100);
+        $progress = min(100, ($totalPoints / $targetPoints) * 100);
 
         // Ambil Data Leaderboard Warga (Urut Poin Tertinggi)
         $leaderboardUsers = \App\Models\User::where('role', 'pribadi')
-            ->orderByDesc('points')
+            ->orderByDesc('total_points')
             ->orderBy('name')
             ->get();
 
         // Jika kolom role berbeda/kosong di seeder, fallback ambil semua user non-mitra
         if ($leaderboardUsers->isEmpty()) {
-            $leaderboardUsers = \App\Models\User::orderByDesc('points')->get();
+            $leaderboardUsers = \App\Models\User::orderByDesc('total_points')->get();
         }
 
         $topThree = $leaderboardUsers->take(3)->values();
@@ -38,14 +55,14 @@
         $myRankIndex = $leaderboardUsers->search(fn($u) => $u->id === $user->id);
         $myRank = $myRankIndex !== false ? $myRankIndex + 1 : '-';
         $aboveUser = ($myRankIndex !== false && $myRankIndex > 0) ? $leaderboardUsers[$myRankIndex - 1] : null;
-        $pointsToOvertake = $aboveUser ? max(1, ($aboveUser->points - $points) + 10) : 0;
+        $pointsToOvertake = $aboveUser ? max(1, ($aboveUser->total_points - $totalPoints) + 10) : 0;
     @endphp
 
     <div class="py-10 bg-eco-cream min-h-screen">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-10">
             
             <!-- 1. HERO HEADER -->
-            <div class="relative bg-eco-dark text-white rounded-3xl overflow-hidden shadow-lg border border-eco-sage/20">
+            <div id="dashboard" class="relative bg-eco-dark text-white rounded-3xl overflow-hidden shadow-lg border border-eco-sage/20">
                 <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[380px]">
                     
                     <!-- Sisi Kiri: Informasi Poin, Tier & Tombol Aksi -->
@@ -56,7 +73,7 @@
                                     {{ $isSilver ? '⭐ Silver Tier' : '🥉 Bronze Tier' }}
                                 </span>
                                 <span class="text-xs text-eco-sage font-medium">
-                                    {{ $isSilver ? 'Akses penuh ke semua voucher!' : number_format($targetPoints - $points) . ' Pts lagi menuju Silver Tier' }}
+                                    {{ $isSilver ? 'Akses penuh ke semua voucher!' : number_format($targetPoints - $totalPoints) . ' Pts lagi menuju Silver Tier' }}
                                 </span>
                             </div>
 
@@ -100,7 +117,7 @@
             </div>
 
             <!-- 2. MENU UTAMA 3R -->
-            <div>
+            <div id="aksi" class="scroll-mt-24">
                 <h3 class="font-heading font-bold text-lg text-eco-dark mb-4 px-1">Pilih Aksi Ramah Lingkungan</h3>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
@@ -171,7 +188,7 @@
             </div>
 
             <!-- 3. LEADERBOARD WARGA ECO-RECYCLE SURABAYA -->
-            <div class="bg-white rounded-3xl shadow-sm border border-eco-sage/30 overflow-hidden">
+            <div id="leaderboard" class="bg-white rounded-3xl shadow-sm border border-eco-sage/30 overflow-hidden">
                 <!-- Header Leaderboard -->
                 <div class="bg-eco-dark text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
@@ -213,7 +230,7 @@
                                 @php
                                     $rank = $index + 1;
                                     $isCurrentUser = $leader->id === $user->id;
-                                    $leaderTier = ($leader->points ?? 0) >= 5000 ? 'Silver Tier' : 'Bronze Tier';
+                                    $leaderTier = ($leader->total_points ?? 0) >= 5000 ? 'Silver Tier' : 'Bronze Tier';
                                 @endphp
 
                                 <div class="relative rounded-2xl p-5 border-2 transition {{ $rank === 1 ? 'bg-eco-cream/80 border-amber-400 shadow-md md:-mt-3' : 'bg-gray-50/70 border-eco-sage/30' }} {{ $isCurrentUser ? 'ring-2 ring-eco-dark' : '' }}">
@@ -246,7 +263,7 @@
                                     <div class="mt-4 pt-3 border-t border-gray-200/70 flex items-baseline justify-between">
                                         <span class="text-xs text-gray-500 font-medium">Total Poin</span>
                                         <span class="font-heading font-bold text-lg text-eco-dark">
-                                            {{ number_format($leader->points ?? 0) }} <span class="text-xs font-normal text-eco-sage">Pts</span>
+                                            {{ number_format($leader->total_points ?? 0) }} <span class="text-xs font-normal text-eco-sage">Pts</span>
                                         </span>
                                     </div>
                                 </div>
@@ -271,7 +288,7 @@
                                         @php
                                             $rankNum = $idx + 4;
                                             $isMe = $member->id === $user->id;
-                                            $memberSilver = ($member->points ?? 0) >= 5000;
+                                            $memberSilver = ($member->total_points ?? 0) >= 5000;
                                         @endphp
                                         <tr class="{{ $isMe ? 'bg-eco-cream/70 font-semibold' : 'hover:bg-gray-50' }} transition">
                                             <td class="py-3.5 px-4 font-heading font-bold text-eco-dark">#{{ $rankNum }}</td>
@@ -287,7 +304,7 @@
                                                 </span>
                                             </td>
                                             <td class="py-3.5 px-4 text-right font-heading font-bold text-eco-dark">
-                                                {{ number_format($member->points ?? 0) }} <span class="text-xs font-normal text-gray-500">Pts</span>
+                                                {{ number_format($member->total_points ?? 0) }} <span class="text-xs font-normal text-gray-500">Pts</span>
                                             </td>
                                         </tr>
                                     @endforeach

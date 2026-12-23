@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('cafe_partnerships', function (Blueprint $table) {
-            //
+        Schema::table('users', function (Blueprint $table) {
+            $table->integer('total_points')->default(0)->after('points');
         });
     }
 
@@ -21,7 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('cafe_partnerships', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table) {
             //
         });
     }

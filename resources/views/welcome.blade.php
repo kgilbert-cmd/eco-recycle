@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Eco-Recycle Surabaya — Pilah Sampah, Kurangi Beban TPA Benowo</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo baru rmv bg.png') }}">
 
     <!-- Fonts: Outfit (Heading Modern & Ramah) + DM Sans (Body Bersih) -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -66,6 +67,7 @@
                 <a href="#program" class="hover:text-eco-sage transition">Program 3R</a>
                 <a href="#tarif-poin" class="hover:text-eco-sage transition">Tarif Poin</a>
                 <a href="#leaderboard" class="hover:text-eco-sage transition">Leaderboard</a>
+                <a href="#mitra-kafe" class="hover:text-eco-sage transition">Mitra Kafe</a>
             </nav>
 
             <!-- Tombol Auth -->
