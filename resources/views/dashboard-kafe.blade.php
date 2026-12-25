@@ -154,55 +154,95 @@
                     </form>
                 </div>
 
-                <!-- Kolom Kanan (5 Kolom): Daftar Voucher Aktif Milik Pelanggan (Siap Diklaim) -->
-                <div class="lg:col-span-5 bg-white shadow-xs rounded-3xl border border-eco-sage/35 p-6 space-y-4">
-                    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                        <div>
-                            <h4 class="font-heading font-bold text-base text-eco-dark">
-                                🎟️ Voucher Aktif Siap Klaim
-                            </h4>
-                            <p class="text-[11px] text-gray-500">
-                                Klik kode untuk mengisi otomatis ke kolom verifikasi.
-                            </p>
+                <!-- Kolom Kanan (5 Kolom): Daftar Voucher Aktif + QR Bawa Tumbler -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Kartu Voucher Aktif Siap Klaim -->
+                    <div class="bg-white shadow-xs rounded-3xl border border-eco-sage/35 p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                            <div>
+                                <h4 class="font-heading font-bold text-base text-eco-dark">
+                                    🎟️ Voucher Aktif Siap Klaim
+                                </h4>
+                                <p class="text-[11px] text-gray-500">
+                                    Klik kode untuk mengisi otomatis ke kolom verifikasi.
+                                </p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs">
+                                {{ $activeVouchers->count() }} Aktif
+                            </span>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs">
-                            {{ $activeVouchers->count() }} Aktif
-                        </span>
+
+                        @if($activeVouchers->isEmpty())
+                            <div class="py-8 px-4 text-center bg-eco-cream/40 rounded-2xl border border-dashed border-eco-sage/50">
+                                <span class="text-3xl block mb-1">🥤</span>
+                                <p class="text-xs font-bold text-eco-dark">Belum ada voucher aktif menunggu klaim</p>
+                                <p class="text-[11px] text-gray-500 mt-1">
+                                    Saat warga menukar poin di menu Katalog Voucher, kodenya akan muncul di sini.
+                                </p>
+                            </div>
+                        @else
+                            <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                                @foreach($activeVouchers as $av)
+                                    @php
+                                        $code = $av->redemption_code ?? $av->code ?? '-';
+                                        $customerName = $av->user->name ?? $av->user_name ?? 'Warga Surabaya';
+                                        $promoTitle = $av->voucher->title ?? $av->voucher_title ?? 'Voucher Diskon Eco-Cup';
+                                    @endphp
+                                    <div class="p-3.5 rounded-2xl bg-eco-cream/55 border border-eco-sage/35 flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <p class="font-bold text-xs text-eco-dark truncate">{{ $customerName }}</p>
+                                            <p class="text-[11px] text-gray-600 truncate">{{ $promoTitle }}</p>
+                                            <span class="inline-block mt-1 font-mono font-extrabold text-xs text-emerald-800 bg-white px-2 py-0.5 rounded-md border border-eco-sage/40">
+                                                {{ $code }}
+                                            </span>
+                                        </div>
+                                        <button type="button"
+                                                onclick="document.getElementById('redemption_code').value = '{{ $code }}'; document.getElementById('redemption_code').focus();"
+                                                class="px-3 py-1.5 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-[11px] shrink-0 transition cursor-pointer">
+                                            Pilih &rarr;
+                                        </button>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
 
-                    @if($activeVouchers->isEmpty())
-                        <div class="py-8 px-4 text-center bg-eco-cream/40 rounded-2xl border border-dashed border-eco-sage/50">
-                            <span class="text-3xl block mb-1">🥤</span>
-                            <p class="text-xs font-bold text-eco-dark">Belum ada voucher aktif menunggu klaim</p>
-                            <p class="text-[11px] text-gray-500 mt-1">
-                                Saat warga menukar poin di menu Katalog Voucher, kodenya akan muncul di sini.
-                            </p>
+                    <!-- Kartu QR Code Bawa Tumbler -->
+                    <div class="bg-white shadow-xs rounded-3xl border border-eco-sage/35 p-5 flex flex-col justify-between gap-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-eco-cream text-eco-dark flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 12a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm12-12a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zm-1 11h2m0 0v2m0-2h2m-4 4h2m2 0h2m-2-2v2" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="font-heading font-bold text-sm text-eco-dark">QR Bawa Tumbler Sendiri</h4>
+                                <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                                    Promo aktif saat ini:
+                                    <span class="font-bold text-emerald-800">
+                                        {{ auth()->user()->tumbler_promo_title ?? 'Belum diatur' }}
+                                    </span>
+                                </p>
+                            </div>
                         </div>
-                    @else
-                        <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                            @foreach($activeVouchers as $av)
-                                @php
-                                    $code = $av->redemption_code ?? $av->code ?? '-';
-                                    $customerName = $av->user->name ?? $av->user_name ?? 'Warga Surabaya';
-                                    $promoTitle = $av->voucher->title ?? $av->voucher_title ?? 'Voucher Diskon Eco-Cup';
-                                @endphp
-                                <div class="p-3.5 rounded-2xl bg-eco-cream/55 border border-eco-sage/35 flex items-center justify-between gap-2">
-                                    <div class="min-w-0">
-                                        <p class="font-bold text-xs text-eco-dark truncate">{{ $customerName }}</p>
-                                        <p class="text-[11px] text-gray-600 truncate">{{ $promoTitle }}</p>
-                                        <span class="inline-block mt-1 font-mono font-extrabold text-xs text-emerald-800 bg-white px-2 py-0.5 rounded-md border border-eco-sage/40">
-                                            {{ $code }}
-                                        </span>
-                                    </div>
-                                    <button type="button"
-                                            onclick="document.getElementById('redemption_code').value = '{{ $code }}'; document.getElementById('redemption_code').focus();"
-                                            class="px-3 py-1.5 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-[11px] shrink-0 transition cursor-pointer">
-                                        Pilih &rarr;
-                                    </button>
-                                </div>
-                            @endforeach
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button"
+                                    onclick="aturPromoQr()"
+                                    class="py-2.5 px-3 rounded-xl bg-eco-cream hover:bg-eco-sage/30 border border-eco-sage/60 text-eco-dark text-xs font-bold transition cursor-pointer">
+                                Atur Promo
+                            </button>
+
+                            <button type="button"
+                                    onclick="tampilkanQrKafe()"
+                                    class="py-2.5 px-3 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                                </svg>
+                                Tampilkan QR
+                            </button>
                         </div>
-                    @endif
+                    </div>
                 </div>
             </div>
 
@@ -271,4 +311,146 @@
 
         </div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        let qrTimerInterval = null;
+
+        function tampilkanQrKafe() {
+            const namaKafe = @json(auth()->user()->name);
+            const promoAktif = @json(auth()->user()->tumbler_promo_title ?? 'Belum diatur');
+            const baseUrl = @json(url('/tumbler/claim/' . auth()->id()));
+            const promoParam = @json(urlencode(auth()->user()->tumbler_promo_title ?? 'default'));
+
+            const buatTokenAcak = () => Math.random().toString(36).substring(2, 10).toUpperCase();
+            const buatUrlQr = (token, exp) => `${baseUrl}?promo=${promoParam}&token=${token}&exp=${exp}`;
+
+            let sisaWaktu = 60;
+
+            const renderQrBaru = () => {
+                const container = document.getElementById('cafe-qrcode');
+                if (!container) return;
+
+                container.innerHTML = ''; // hapus QR lama
+                const token = buatTokenAcak();
+                const exp = Math.floor(Date.now() / 1000) + 60; // kedaluwarsa 60 detik
+                const qrData = buatUrlQr(token, exp);
+
+                new QRCode(container, {
+                    text: qrData,
+                    width: 192,
+                    height: 192,
+                    colorDark: '#2E5339',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                const tokenLabel = document.getElementById('qr-token-label');
+                if (tokenLabel) tokenLabel.textContent = token;
+                sisaWaktu = 60;
+            };
+
+            Swal.fire({
+                showCloseButton: true,
+                showConfirmButton: true,
+                confirmButtonText: 'Tutup',
+                buttonsStyling: false,
+                width: '24rem',
+                html: `
+                    <div class="text-center pt-1">
+                        <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-[#2E5339] bg-[#8BB882]/40 px-2.5 py-0.5 rounded-full mb-2">
+                            Program Bawa Tumbler
+                        </span>
+                        <h3 class="text-lg font-extrabold text-[#2E5339]">${namaKafe}</h3>
+                        <p class="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 mt-2 inline-block">
+                            Promo: ${promoAktif}
+                        </p>
+                        <p class="text-xs text-stone-500 mt-2 mb-3">
+                            Scan sebelum waktu habis. QR otomatis berubah setiap 60 detik.
+                        </p>
+                        <div class="bg-white border border-stone-200 rounded-2xl p-4 inline-flex items-center justify-center mx-auto">
+                            <div id="cafe-qrcode"></div>
+                        </div>
+                        <div class="mt-3 flex items-center justify-center gap-2 text-xs text-stone-600">
+                            <span>Kode: <strong id="qr-token-label" class="font-mono text-[#2E5339]">-</strong></span>
+                            <span>•</span>
+                            <span>Refresh dalam <strong id="qr-countdown" class="text-rose-600 font-mono">60</strong>d</span>
+                        </div>
+                    </div>
+                `,
+                didOpen: () => {
+                    renderQrBaru();
+
+                    if (qrTimerInterval) clearInterval(qrTimerInterval);
+                    qrTimerInterval = setInterval(() => {
+                        sisaWaktu--;
+                        const countdownEl = document.getElementById('qr-countdown');
+                        if (countdownEl) countdownEl.textContent = sisaWaktu;
+
+                        if (sisaWaktu <= 0) {
+                            renderQrBaru();
+                        }
+                    }, 1000);
+                },
+                willClose: () => {
+                    if (qrTimerInterval) {
+                        clearInterval(qrTimerInterval);
+                        qrTimerInterval = null;
+                    }
+                },
+                customClass: {
+                    popup: 'rounded-3xl bg-[#FAF9F6] border border-stone-200 p-5',
+                    htmlContainer: '!m-0 !p-0',
+                    confirmButton: 'w-full mt-4 py-2.5 px-4 rounded-xl bg-[#2E5339] hover:bg-emerald-900 text-[#F3EDE0] font-bold text-xs transition cursor-pointer'
+                }
+            });
+        }
+
+        function aturPromoQr() {
+            const promoSaatIni = @json(auth()->user()->tumbler_promo_title ?? '');
+            const actionUrl = @json(route('kafe.tumbler.promo.update'));
+            const csrfToken = @json(csrf_token());
+
+            Swal.fire({
+                showCloseButton: true,
+                showConfirmButton: false,
+                width: '24rem',
+                html: `
+                    <form action="${actionUrl}" method="POST" class="text-left pt-1 space-y-4">
+                        <input type="hidden" name="_token" value="${csrfToken}">
+                        <div class="text-center">
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-[#2E5339] bg-[#8BB882]/40 px-2.5 py-0.5 rounded-full mb-2">
+                                Pengaturan Promo QR
+                            </span>
+                            <h3 class="text-lg font-extrabold text-[#2E5339]">Promo Bawa Tumbler</h3>
+                            <p class="text-xs text-stone-500 mt-1">
+                                Tulis voucher yang otomatis didapat pelanggan saat scan QR kafe ini.
+                            </p>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
+                                Nama / Isi Promo Voucher
+                            </label>
+                            <input type="text"
+                                   name="tumbler_promo_title"
+                                   value="${promoSaatIni}"
+                                   placeholder="Contoh: Diskon Kopi 10% (BYOT)"
+                                   required
+                                   class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-[#2E5339] focus:border-[#2E5339] focus:ring-[#2E5339] bg-white">
+                        </div>
+
+                        <button type="submit"
+                                class="w-full py-2.5 px-4 rounded-xl bg-[#2E5339] hover:bg-emerald-900 text-[#F3EDE0] font-bold text-xs transition cursor-pointer">
+                            Simpan Promo
+                        </button>
+                    </form>
+                `,
+                customClass: {
+                    popup: 'rounded-3xl bg-[#FAF9F6] border border-stone-200 p-5',
+                    htmlContainer: '!m-0 !p-0'
+                }
+            });
+        }
+    </script>
 </x-app-layout>

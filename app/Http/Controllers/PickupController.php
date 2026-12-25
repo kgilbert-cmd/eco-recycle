@@ -100,6 +100,7 @@ class PickupController extends Controller
             $user = $pickup->user;
             $earnedPoints = (int) ($pickup->estimated_weight * 100);
             $user->increment('points', $earnedPoints);
+            $user->increment('total_points', $earnedPoints);
         }
 
         return redirect()->back()->with('success', 'Status pengajuan berhasil diperbarui!');

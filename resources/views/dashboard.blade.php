@@ -174,12 +174,15 @@
                                 Bawa tumbler sendiri saat jajan di kafe mitra atau tukarkan poin setoran sampah dengan voucher potongan harga minuman.
                             </p>
                         </div>
-                        <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between gap-2">
-                            <a href="{{ route('vouchers.index') }}" class="flex-1 text-center bg-eco-dark hover:bg-eco-dark/90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition">
+                        <div class="mt-6 pt-4 border-t border-gray-100 grid grid-cols-2 gap-2.5">
+                            <a href="{{ route('vouchers.index') }}" class="text-center bg-eco-dark hover:bg-eco-dark/90 text-white font-semibold py-2.5 px-3 rounded-xl text-sm transition flex items-center justify-center">
                                 Katalog Voucher
                             </a>
-                            <button type="button" onclick="alert('Fitur Scanner QR Eco-Cup segera dihubungkan!')" class="bg-eco-cream hover:bg-eco-sage/30 text-eco-dark font-semibold py-2.5 px-3 rounded-xl text-sm transition" title="Scan QR Tumbler">
-                                📷 QR
+                            <button type="button" onclick="bukaScannerQr()" class="bg-eco-cream hover:bg-eco-sage/30 text-eco-dark font-semibold py-2.5 px-3 rounded-xl text-sm transition flex items-center justify-center gap-1.5 cursor-pointer" title="Scan QR Tumbler">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
+                                </svg>
+                                Scan QR
                             </button>
                         </div>
                     </div>
@@ -314,7 +317,79 @@
                     @endif
                 </div>
             </div>
-
         </div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+        let html5QrScanner = null;
+
+        function bukaScannerQr() {
+            Swal.fire({
+                showCloseButton: true,
+                showConfirmButton: true,
+                confirmButtonText: 'Tutup Kamera',
+                buttonsStyling: false,
+                width: '24rem',
+                html: `
+                    <div class="text-center pt-1">
+                        <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-[#2E5339] bg-[#8BB882]/40 px-2.5 py-0.5 rounded-full mb-2">
+                            Eco-Cup & Reward
+                        </span>
+                        <h3 class="text-lg font-extrabold text-[#2E5339]">Scan QR Kafe</h3>
+                        <p class="text-xs text-stone-500 mt-1 mb-3">
+                            Arahkan kamera ke QR Code dinamis di layar kasir kafe mitra.
+                        </p>
+                        <div class="rounded-2xl overflow-hidden border border-stone-200 bg-black">
+                            <div id="qr-reader" class="w-full"></div>
+                        </div>
+                        <p id="qr-status-text" class="text-[11px] text-stone-500 mt-2">
+                            Menunggu izin akses kamera...
+                        </p>
+                    </div>
+                `,
+                didOpen: () => {
+                    html5QrScanner = new Html5Qrcode("qr-reader");
+                    const statusEl = document.getElementById('qr-status-text');
+
+                    html5QrScanner.start(
+                        { facingMode: "environment" },
+                        { fps: 10, qrbox: { width: 200, height: 200 } },
+                        (decodedText) => {
+                            if (statusEl) statusEl.textContent = "QR terbaca! Memproses klaim...";
+                            html5QrScanner.stop().then(() => {
+                                Swal.close();
+
+                                if (decodedText.includes('/tumbler/claim/')) {
+                                    window.location.href = decodedText;
+                                } else {
+                                    Swal.fire({
+                                        icon: 'warning',
+                                        title: 'QR Tidak Dikenali',
+                                        text: 'Pastikan kamu memindai QR Program Bawa Tumbler dari kafe mitra Eco-Recycle.',
+                                        confirmButtonColor: '#2E5339'
+                                    });
+                                }
+                            }).catch(err => console.error(err));
+                        },
+                        () => {}
+                    ).then(() => {
+                        if (statusEl) statusEl.textContent = "Kamera aktif — arahkan ke QR Code.";
+                    }).catch(() => {
+                        if (statusEl) statusEl.textContent = "Kamera tidak dapat diakses. Pastikan izin kamera di browser diaktifkan.";
+                    });
+                },
+                willClose: () => {
+                    if (html5QrScanner && html5QrScanner.isScanning) {
+                        html5QrScanner.stop().catch(() => {});
+                    }
+                },
+                customClass: {
+                    popup: 'rounded-3xl bg-[#FAF9F6] border border-stone-200 p-5',
+                    htmlContainer: '!m-0 !p-0',
+                    confirmButton: 'w-full mt-4 py-2.5 px-4 rounded-xl bg-[#2E5339] hover:bg-emerald-900 text-[#F3EDE0] font-bold text-xs transition cursor-pointer'
+                }
+            });
+        }
+    </script>
 </x-app-layout>

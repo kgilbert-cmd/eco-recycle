@@ -67,6 +67,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers.index');
         Route::post('/vouchers/{voucher}/redeem', [VoucherController::class, 'redeem'])->name('vouchers.redeem');
 
+        // Klaim Voucher Otomatis dari Scan QR Dinamis Kafe
+        Route::get('/tumbler/claim/{cafe}', [VoucherController::class, 'claimFromQr'])->name('tumbler.claim');
+
         // Customer mengajukan jadwal alternatif (Tanggal + Sesi Pagi / Sesi Sore)
         Route::post('/pickups/{pickup}/reschedule/counter', function (Request $request, Pickup $pickup) {
             abort_if($pickup->user_id !== auth()->id(), 403);
@@ -216,6 +219,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         })->name('kafe.dashboard');
 
         Route::post('/mitra-kafe/vouchers/use', [VoucherController::class, 'useVoucher'])->name('kafe.vouchers.use');
+
+        // Simpan Promo QR Bawa Tumbler
+        Route::post('/mitra-kafe/set-tumbler-promo', function (Request $request) {
+            $request->validate([
+                'tumbler_promo_title' => 'required|string|max:100',
+            ]);
+
+            $user = auth()->user();
+            $user->tumbler_promo_title = $request->tumbler_promo_title;
+            $user->save();
+
+            return back()->with('success', 'Promo QR Bawa Tumbler berhasil diperbarui!');
+        })->name('kafe.tumbler.promo.update');
     });
 
     // Route Profile
@@ -411,5 +427,6 @@ Route::delete('/admin/partnerships/{partnership}', function (CafePartnership $pa
     return redirect()->route('admin.dashboard')
         ->with('success', "Kafe {$cafeName} beserta akun loginnya berhasil dihapus.");
 })->name('admin.partnerships.destroy');
+
 
 require __DIR__.'/auth.php';
