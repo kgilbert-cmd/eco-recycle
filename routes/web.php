@@ -232,6 +232,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             return back()->with('success', 'Promo QR Bawa Tumbler berhasil diperbarui!');
         })->name('kafe.tumbler.promo.update');
+
+        // CRUD Voucher oleh Mitra Kafe
+        Route::post('/mitra-kafe/vouchers', [VoucherController::class, 'storeByCafe'])->name('cafe.vouchers.store');
+        Route::put('/mitra-kafe/vouchers/{voucher}', [VoucherController::class, 'updateByCafe'])->name('cafe.vouchers.update');
+        Route::delete('/mitra-kafe/vouchers/{voucher}', [VoucherController::class, 'destroyByCafe'])->name('cafe.vouchers.destroy');
     });
 
     // Route Profile

@@ -41,6 +41,12 @@
         })->count();
 
         $totalCupsSaved = $usedVouchers->count(); // 1 voucher Eco-Cup = 1 cup plastik sekali pakai dicegah
+        
+        // Ambil daftar voucher yang sudah dipublikasikan oleh kafe ini
+        $cafeVouchers = \App\Models\Voucher::where('cafe_id', auth()->id())
+            ->where('points_required', '>', 0)
+            ->latest()
+            ->get();
     @endphp
 
     <x-slot name="header">
@@ -244,6 +250,87 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- 2.5. KELOLA VOUCHER KAFE (TAMBAH, EDIT, HAPUS) -->
+            <div class="bg-white shadow-xs rounded-3xl border border-eco-sage/35 p-6 sm:p-8 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-eco-dark">
+                            🎟️ Kelola Voucher Katalog Kafe
+                        </h3>
+                        <p class="text-xs text-gray-500 mt-0.5">
+                            Tambahkan promo khusus kafe Anda yang bisa ditukar warga dengan poin di halaman Katalog Voucher.
+                        </p>
+                    </div>
+                    <button type="button"
+                            onclick="bukaModalTambahVoucher()"
+                            class="px-4 py-2.5 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream text-xs font-bold transition cursor-pointer shrink-0">
+                        + Tambah Voucher
+                    </button>
+                </div>
+
+                @if(($cafeVouchers ?? collect())->isEmpty())
+                    <div class="py-8 px-4 text-center bg-eco-cream/40 rounded-2xl border border-dashed border-eco-sage/50">
+                        <p class="text-xs font-bold text-eco-dark">Belum ada voucher yang dipublikasikan</p>
+                        <p class="text-[11px] text-gray-500 mt-1">
+                            Klik tombol <strong>+ Tambah Voucher</strong> di atas untuk membuat promo pertama kafe Anda.
+                        </p>
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        @foreach($cafeVouchers as $v)
+                            <div class="border border-eco-sage/40 rounded-2xl p-4 bg-eco-cream/30 flex flex-col justify-between gap-3">
+                                <div>
+                                    <div class="flex items-start justify-between gap-2">
+                                        <h4 class="font-heading font-bold text-base text-eco-dark">{{ $v->title }}</h4>
+                                        <span class="text-[11px] font-bold bg-eco-sage text-eco-dark px-2.5 py-0.5 rounded-lg shrink-0">
+                                            {{ $v->points_required }} Pts
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-gray-600 mt-1.5 leading-relaxed">{{ $v->description }}</p>
+                                    <div class="flex flex-wrap items-center gap-2 mt-3 text-[11px]">
+                                        <span class="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">
+                                            {{ $v->promo_label ?: 'Promo Spesial' }}
+                                        </span>
+                                        @if($v->valid_until)
+                                            <span class="text-stone-500">
+                                                Berlaku hingga <strong>{{ $v->valid_until->translatedFormat('d F Y') }}</strong>
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-end gap-2 pt-3 border-t border-stone-200/70">
+                                    @php
+                                        $editData = [
+                                            'id' => $v->id,
+                                            'title' => $v->title,
+                                            'description' => $v->description,
+                                            'points_required' => $v->points_required,
+                                            'promo_label' => $v->promo_label,
+                                            'valid_until' => $v->valid_until ? $v->valid_until->format('Y-m-d') : '',
+                                        ];
+                                    @endphp
+                                    <button type="button"
+                                            onclick='bukaModalEditVoucher(@json($editData))'
+                                            class="px-3 py-1.5 rounded-lg bg-white hover:bg-stone-100 border border-stone-200 text-eco-dark text-xs font-semibold transition cursor-pointer">
+                                        Edit
+                                    </button>
+                                    <form action="{{ route('cafe.vouchers.destroy', $v->id) }}" method="POST"
+                                        onsubmit="return confirm('Hapus voucher ini dari katalog warga?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition cursor-pointer">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             <!-- 3. RIWAYAT PENGGUNAAN VOUCHER ECO-CUP DI KAFE -->
@@ -452,5 +539,128 @@
                 }
             });
         }
+        function bukaModalTambahVoucher() {
+            const actionUrl = @json(route('cafe.vouchers.store'));
+            const csrfToken = @json(csrf_token());
+            const minDate = @json(now()->toDateString());
+
+            Swal.fire({
+                showCloseButton: true,
+                showConfirmButton: false,
+                width: '28rem',
+                html: `
+                    <form action="${actionUrl}" method="POST" class="text-left pt-1 space-y-3">
+                        <input type="hidden" name="_token" value="${csrfToken}">
+                        <div class="text-center mb-2">
+                            <h3 class="text-lg font-extrabold text-[#2E5339]">Tambah Voucher Baru</h3>
+                            <p class="text-xs text-stone-500">Isi detail promo bebas sesuai kebutuhan kafe Anda.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Nama Voucher</label>
+                            <input type="text" name="title" required placeholder="Contoh: Buy 1 Get 1 Americano"
+                                   class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Label Promo</label>
+                                <input type="text" name="promo_label" required placeholder="Buy 1 Get 1 / Diskon 20%"
+                                       class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Poin Dibutuhkan</label>
+                                <input type="number" name="points_required" min="1" required placeholder="200"
+                                       class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Berlaku Hingga</label>
+                            <input type="date" name="valid_until" min="${minDate}" required
+                                   class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Deskripsi & Syarat</label>
+                            <textarea name="description" rows="3" required placeholder="Contoh: Berlaku untuk pembelian minuman dengan tumbler pribadi di semua jam operasional."
+                                      class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white"></textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full mt-2 py-2.5 px-4 rounded-xl bg-[#2E5339] hover:bg-emerald-900 text-[#F3EDE0] font-bold text-xs transition cursor-pointer">
+                            Publikasikan Voucher
+                        </button>
+                    </form>
+                `,
+                customClass: {
+                    popup: 'rounded-3xl bg-[#FAF9F6] border border-stone-200 p-5',
+                    htmlContainer: '!m-0 !p-0'
+                }
+            });
+        }
+
+        function bukaModalEditVoucher(voucher) {
+            const csrfToken = @json(csrf_token());
+            const actionUrl = `/mitra-kafe/vouchers/${voucher.id}`;
+            const esc = (str) => String(str ?? '').replace(/"/g, '&quot;');
+
+            Swal.fire({
+                showCloseButton: true,
+                showConfirmButton: false,
+                width: '28rem',
+                html: `
+                    <form action="${actionUrl}" method="POST" class="text-left pt-1 space-y-3">
+                        <input type="hidden" name="_token" value="${csrfToken}">
+                        <input type="hidden" name="_method" value="PUT">
+                        <div class="text-center mb-2">
+                            <h3 class="text-lg font-extrabold text-[#2E5339]">Edit Voucher</h3>
+                            <p class="text-xs text-stone-500">Perbarui detail promo voucher kafe Anda.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Nama Voucher</label>
+                            <input type="text" name="title" value="${esc(voucher.title)}" required
+                                   class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Label Promo</label>
+                                <input type="text" name="promo_label" value="${esc(voucher.promo_label)}" required
+                                       class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Poin Dibutuhkan</label>
+                                <input type="number" name="points_required" min="1" value="${esc(voucher.points_required)}" required
+                                       class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Berlaku Hingga</label>
+                            <input type="date" name="valid_until" value="${esc(voucher.valid_until)}" required
+                                   class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">Deskripsi & Syarat</label>
+                            <textarea name="description" rows="3" required
+                                      class="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#2E5339] bg-white">${voucher.description ?? ''}</textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full mt-2 py-2.5 px-4 rounded-xl bg-[#2E5339] hover:bg-emerald-900 text-[#F3EDE0] font-bold text-xs transition cursor-pointer">
+                            Simpan Perubahan
+                        </button>
+                    </form>
+                `,
+                customClass: {
+                    popup: 'rounded-3xl bg-[#FAF9F6] border border-stone-200 p-5',
+                    htmlContainer: '!m-0 !p-0'
+                }
+            });
+        }
+
     </script>
 </x-app-layout>
