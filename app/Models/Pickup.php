@@ -25,6 +25,9 @@ class Pickup extends Model
         'is_recurring',
         'recurring_days',
         'skipped_dates',
+        'completed_at',
+        'is_late_completion',
+        'late_completion_reason',
         ];
 
         protected $casts = [

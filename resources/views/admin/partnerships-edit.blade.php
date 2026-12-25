@@ -1,5 +1,6 @@
 <x-app-layout>
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+    <div class="py-8 min-h-screen bg-eco-cream" style="background-color: #F7F5EE;">
+        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
         <!-- Tombol Kembali -->
         <a href="{{ route('admin.dashboard') }}"
            class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-eco-dark mb-5 transition">

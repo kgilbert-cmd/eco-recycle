@@ -20,7 +20,7 @@
 
         <!-- Menu Navigasi Desktop -->
         <div class="hidden md:flex items-center gap-7 text-sm font-semibold text-eco-cream/85">
-            @if (Auth::user()->role === 'pribadi')
+            @if (Auth::user()?->role === 'pribadi')
                 <a href="{{ route('dashboard') }}#dashboard" class="hover:text-eco-sage transition">
                     Dashboard
                 </a>
@@ -29,6 +29,23 @@
                 </a>
                 <a href="{{ route('dashboard') }}#leaderboard" class="hover:text-eco-sage transition">
                     Leaderboard
+                </a>
+            @elseif (Auth::user()?->role === 'admin')
+                <a href="{{ url('/admin/dashboard') }}"
+                class="hover:text-eco-sage transition {{ request()->is('admin/dashboard') ? 'text-white underline underline-offset-8 decoration-2 decoration-eco-sage' : '' }}">
+                    Dashboard
+                </a>
+                <a href="{{ url('/admin/pickups') }}"
+                class="hover:text-eco-sage transition {{ request()->is('admin/pickups*') ? 'text-white underline underline-offset-8 decoration-2 decoration-eco-sage' : '' }}">
+                    Permintaan Sampah
+                </a>
+                <a href="{{ url('/admin/customers') }}"
+                class="hover:text-eco-sage transition {{ request()->is('admin/customers*') ? 'text-white underline underline-offset-8 decoration-2 decoration-eco-sage' : '' }}">
+                    Data Customer
+                </a>
+                <a href="{{ url('/admin/partnerships') }}"
+                class="hover:text-eco-sage transition {{ request()->is('admin/partnerships*') ? 'text-white underline underline-offset-8 decoration-2 decoration-eco-sage' : '' }}">
+                    Mitra Kafe
                 </a>
             @endif
         </div>

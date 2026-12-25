@@ -30,14 +30,7 @@
         }
     </style>
     
-    @if(session('success'))
-    <div class="p-3 bg-emerald-100 text-emerald-800 rounded-xl text-sm">{{ session('success') }}</div>
-    @endif
-    @if($errors->any())
-        <div class="p-3 bg-rose-100 text-rose-800 rounded-xl text-sm">
-            {{ $errors->first() }}
-        </div>
-    @endif
+
 
     @php
         // 1. Ambil tanggal & sesi yang dipilih kurir (default: hari ini & Sesi Pagi)
@@ -182,21 +175,28 @@
             return in_array($selectedWeekday, array_map('intval', $days));
         });
 
-        $pagiCount = $activePickupsOnDate->where('detected_session', 'Sesi Pagi')->count();
-        $soreCount = $activePickupsOnDate->where('detected_session', 'Sesi Sore')->count();
+    $pagiCount = $activePickupsOnDate
+        ->where('detected_zone', $selectedZone)
+        ->where('detected_session', 'Sesi Pagi')
+        ->count();
 
-        $zoneCounts = [];
-        foreach ($allZones as $z) {
-            $zoneCounts[$z] = $activePickupsOnDate
-                ->where('detected_zone', $z)
-                ->where('detected_session', $selectedSession)
-                ->count();
-        }
+    $soreCount = $activePickupsOnDate
+        ->where('detected_zone', $selectedZone)
+        ->where('detected_session', 'Sesi Sore')
+        ->count();
 
-        $filteredPickups = $activePickupsOnDate
-            ->where('detected_zone', $selectedZone)
+    $zoneCounts = [];
+    foreach ($allZones as $z) {
+        $zoneCounts[$z] = $activePickupsOnDate
+            ->where('detected_zone', $z)
             ->where('detected_session', $selectedSession)
-            ->values();
+            ->count();
+    }
+
+    $filteredPickups = $activePickupsOnDate
+        ->where('detected_zone', $selectedZone)
+        ->where('detected_session', $selectedSession)
+        ->values();
 
         // 5. LOGIKA TITIK START KURIR DINAMIS
         $baseEcoRecycle = [
@@ -402,28 +402,46 @@
                 </div>
 
                 <!-- Tab 5 Zona Surabaya -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-                    @foreach ($allZones as $zoneName)
-                        @php
-                            $isActive = $selectedZone === $zoneName;
-                            $count = $zoneCounts[$zoneName] ?? 0;
-                        @endphp
-                        <a href="{{ route('kurir.dashboard', ['zona' => $zoneName, 'sesi' => $selectedSession, 'tanggal' => $selectedDate]) }}"
-                           class="p-3.5 rounded-2xl border-2 transition flex items-center justify-between {{ $isActive ? 'border-eco-dark bg-eco-dark text-white shadow-sm' : 'border-gray-200 bg-eco-cream/40 text-eco-dark hover:border-eco-sage' }}">
-                            <div>
-                                <span class="text-[10px] uppercase tracking-wider font-bold block {{ $isActive ? 'text-eco-sage' : 'text-gray-500' }}">
-                                    Wilayah
-                                </span>
-                                <span class="font-heading font-bold text-xs sm:text-sm">
-                                    {{ str_replace('Surabaya ', 'Sby ', $zoneName) }}
-                                </span>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold {{ $isActive ? 'bg-eco-sage text-eco-dark' : ($count > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-500') }}">
-                                {{ $count }}
+                <!-- Wilayah Tugas Kurir (Terkunci Sesuai Akun Kurir) -->
+                @if ($assignedZone)
+                    <div class="p-3.5 rounded-2xl border-2 border-eco-dark bg-eco-dark text-white flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider font-bold block text-eco-sage">
+                                Wilayah Tugas Anda (Terkunci Otomatis)
                             </span>
-                        </a>
-                    @endforeach
-                </div>
+                            <span class="font-heading font-bold text-sm">
+                                🚚 {{ $selectedZone }}
+                            </span>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-eco-sage text-eco-dark">
+                            {{ $zoneCounts[$selectedZone] ?? 0 }} Titik
+                        </span>
+                    </div>
+                @else
+                    <!-- Jika bukan akun zona spesifik (misal Admin), tampilkan semua tab -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                        @foreach ($allZones as $zoneName)
+                            @php
+                                $isActive = $selectedZone === $zoneName;
+                                $count = $zoneCounts[$zoneName] ?? 0;
+                            @endphp
+                            <a href="{{ route('kurir.dashboard', ['zona' => $zoneName, 'sesi' => $selectedSession, 'tanggal' => $selectedDate]) }}"
+                               class="p-3.5 rounded-2xl border-2 transition flex items-center justify-between {{ $isActive ? 'border-eco-dark bg-eco-dark text-white shadow-sm' : 'border-gray-200 bg-eco-cream/40 text-eco-dark hover:border-eco-sage' }}">
+                                <div>
+                                    <span class="text-[10px] uppercase tracking-wider font-bold block {{ $isActive ? 'text-eco-sage' : 'text-gray-500' }}">
+                                        Wilayah
+                                    </span>
+                                    <span class="font-heading font-bold text-xs sm:text-sm">
+                                        {{ str_replace('Surabaya ', 'Sby ', $zoneName) }}
+                                    </span>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-extrabold {{ $isActive ? 'bg-eco-sage text-eco-dark' : ($count > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-500') }}">
+                                    {{ $count }}
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             <!-- 2. RINGKASAN STATISTIK ARMADA ZONA INI -->
@@ -477,7 +495,7 @@
                                 <span class="w-3 h-3 rounded-full bg-amber-600 inline-block"></span> Pos Start
                             </span>
                             <span class="inline-flex items-center gap-1 text-eco-dark">
-                                <span class="w-3 h-3 rounded-full bg-eco-dark inline-block"></span> Customer (1..N)
+                                <span class="w-3 h-3 rounded-full bg-eco-dark inline-block"></span> Titik Jemput Customer
                             </span>
                         </div>
                     </div>
@@ -571,23 +589,45 @@
                                                     <span>🧭</span> Navigasi Maps
                                                 </a>
 
-                                                <form action="{{ route('kurir.pickups.complete', $stop->id) }}" method="POST"
-                                                    class="flex items-center gap-1.5 form-selesai"
-                                                    data-urutan="{{ $stop->route_order }}"
-                                                    data-nama="{{ $stop->user->name ?? 'Customer' }}">
+                                                <form action="{{ route('kurir.pickups.complete', $stop->id) }}" method="POST" class="flex flex-col gap-2 w-full">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <div class="relative flex items-center">
-                                                        <input type="number" step="0.1" min="0.1" name="actual_weight"
-                                                            value="{{ number_format($stop->estimated_weight, 1, '.', '') }}"
-                                                            title="Berat aktual hasil timbang (kg)"
-                                                            class="w-20 rounded-xl border-gray-300 focus:border-eco-dark focus:ring-eco-dark text-xs font-bold text-center py-2 pr-6">
-                                                        <span class="absolute right-2 text-[10px] font-semibold text-gray-400">kg</span>
+
+                                                    @php
+                                                        $jadwal = $stop->pickup_date
+                                                            ? \Carbon\Carbon::parse($stop->pickup_date)->startOfDay()
+                                                            : $stop->created_at->startOfDay();
+                                                        $isLateRoute = now()->startOfDay()->greaterThan($jadwal);
+                                                    @endphp
+
+                                                    @if ($isLateRoute)
+                                                        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 w-full">
+                                                            <label class="block text-[11px] font-bold text-amber-800 mb-1">
+                                                                ⚠️ Lewat jadwal! Isi alasan telat klik selesai:
+                                                            </label>
+                                                            <input type="text"
+                                                                name="late_completion_reason"
+                                                                required
+                                                                placeholder="Contoh: Sinyal habis di lokasi / lupa tekan selesai..."
+                                                                class="w-full rounded-lg border-amber-300 text-xs py-1.5 px-2.5 focus:border-amber-500 focus:ring-amber-500">
+                                                        </div>
+                                                    @endif
+
+                                                    <div class="flex items-center justify-end gap-1.5">
+                                                        <div class="relative flex items-center">
+                                                            <input type="number" step="0.1" min="0.1" name="actual_weight"
+                                                                value="{{ number_format($stop->estimated_weight, 1, '.', '') }}"
+                                                                title="Berat aktual hasil timbang (kg)"
+                                                                class="w-20 rounded-xl border-gray-300 focus:border-eco-dark focus:ring-eco-dark text-xs font-bold text-center py-2 pr-6">
+                                                            <span class="absolute right-2 text-[10px] font-semibold text-gray-400">kg</span>
+                                                        </div>
+
+                                                        <button type="submit"
+                                                                onclick="return confirm('Selesaikan penjemputan #{{ $stop->route_order }} atas nama {{ addslashes($stop->user->name ?? 'Customer') }}?')"
+                                                                class="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-xs transition whitespace-nowrap">
+                                                            ✓ Selesai
+                                                        </button>
                                                     </div>
-                                                    <button type="submit"
-                                                            class="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-xs transition whitespace-nowrap">
-                                                        ✓ Selesai
-                                                    </button>
                                                 </form>
                                             </div>
 
@@ -920,67 +960,5 @@
             closeRescheduleModal();
         }
     });
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script>
-        document.querySelectorAll('.form-selesai').forEach(form => {
-            form.addEventListener('submit', function (e) {
-                e.preventDefault();
-                const urutan = this.dataset.urutan;
-                const nama = this.dataset.nama;
-                const berat = this.querySelector('input[name="actual_weight"]').value;
-
-                Swal.fire({
-                    showCancelButton: true,
-                    buttonsStyling: false,
-                    reverseButtons: true,
-                    confirmButtonText: 'Ya, Selesaikan',
-                    cancelButtonText: 'Batal',
-                    width: '26rem',
-                    html: `
-                        <div class="text-center pt-1">
-                            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-emerald-100 text-[#2E5339] flex items-center justify-center">
-                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
-                            </div>
-
-                            <h3 class="text-lg font-extrabold text-[#2E5339] tracking-tight">
-                                Konfirmasi Penjemputan
-                            </h3>
-                            <p class="text-xs text-stone-500 mt-1">
-                                Pastikan berat hasil timbang sudah sesuai sebelum menyelesaikan tugas.
-                            </p>
-
-                            <div class="mt-4 bg-[#F3EDE0]/70 border border-stone-200/80 rounded-2xl p-3.5 text-left space-y-2 text-xs">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-stone-500">Urutan Rute</span>
-                                    <span class="font-bold text-[#2E5339] bg-white px-2 py-0.5 rounded-lg border border-stone-200/60">#${urutan}</span>
-                                </div>
-                                <div class="flex items-center justify-between gap-3">
-                                    <span class="text-stone-500 shrink-0">Warga</span>
-                                    <span class="font-bold text-stone-800 truncate">${nama}</span>
-                                </div>
-                                <div class="flex items-center justify-between pt-2 border-t border-stone-200/80">
-                                    <span class="text-stone-500">Berat Aktual</span>
-                                    <span class="font-extrabold text-emerald-800 text-sm">${berat} kg</span>
-                                </div>
-                            </div>
-                        </div>
-                    `,
-                    customClass: {
-                        popup: 'rounded-3xl bg-[#FAF9F6] border border-stone-200 p-5 shadow-xl',
-                        htmlContainer: '!m-0 !p-0',
-                        actions: 'w-full grid grid-cols-2 gap-2.5 mt-5',
-                        confirmButton: 'w-full py-2.5 px-4 rounded-xl bg-[#2E5339] hover:bg-emerald-900 text-[#F3EDE0] font-bold text-xs transition cursor-pointer',
-                        cancelButton: 'w-full py-2.5 px-4 rounded-xl bg-white hover:bg-stone-100 text-stone-600 font-semibold text-xs border border-stone-200 transition cursor-pointer'
-                    }
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        this.submit();
-                    }
-                });
-            });
-        });
     </script>
 </x-app-layout>

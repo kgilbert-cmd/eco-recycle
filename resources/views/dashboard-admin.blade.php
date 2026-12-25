@@ -2,6 +2,10 @@
     <!-- Chart.js untuk Grafik Statistik Admin -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
+    <!-- Leaflet CSS & JS (Peta Gratis Tanpa API Key) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
     @php
         // 1. Ambil seluruh data transaksi setor sampah & user
         $allPickups = \App\Models\Pickup::with('user')
@@ -200,7 +204,6 @@
 
             <!-- 2. BARIS GRAFIK ANALITIK UTAMA -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
                 <!-- Grafik Tren Harian (2/3 Lebar) -->
                 <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs min-w-0">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -245,7 +248,7 @@
                 </div>
             </div>
 
-            <!-- 3. GRAFIK SEBARAN 5 ZONA SURABAYA & RINGKASAN PERFORMA -->
+            <!-- 3. GRAFIK SEBARAN 5 ZONA SURABAYA -->
             <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
@@ -262,7 +265,94 @@
                 </div>
             </div>
 
-            <!-- 4. TABEL SELURUH PERMINTAAN CUSTOMER -->
+            <!-- 4. PETA LOKASI TERAKHIR PENJEMPUTAN KURIR (LEAFLET.JS) -->
+            <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-eco-dark">
+                            📍 Lokasi Terakhir Penjemputan Kurir
+                        </h3>
+                        <p class="text-xs text-gray-500">
+                            Pilih kurir di bawah untuk fokus ke titik koordinat terakhir armada tersebut.
+                        </p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-eco-cream text-eco-dark text-xs font-bold self-start sm:self-auto">
+                        5 Armada Surabaya
+                    </span>
+                </div>
+
+                <!-- Pilihan Filter Kurir (A, B, C, D, E) -->
+                <div class="flex flex-wrap items-center gap-2" id="courierFilterButtons">
+                    <button type="button"
+                            data-zone="all"
+                            class="courier-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-eco-dark text-white shadow-xs">
+                        🗺️ Semua Armada
+                    </button>
+                    @foreach ($courierLocations as $courier)
+                        <button type="button"
+                                data-zone="{{ $courier['zone'] }}"
+                                class="courier-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-eco-cream/70 text-eco-dark hover:bg-eco-sage/40 border border-eco-sage/30">
+                            🚚 {{ $courier['name'] }}
+                        </button>
+                    @endforeach
+                </div>
+
+                <div id="admin-courier-map" class="w-full h-96 rounded-2xl z-0 border border-gray-200"></div>
+            </div>
+
+            <!-- Log Keterlambatan Konfirmasi Kurir -->
+            <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                    <div>
+                        <h3 class="font-heading font-bold text-lg text-eco-dark">
+                            ⚠️ Log Keterlambatan Konfirmasi Kurir
+                        </h3>
+                        <p class="text-xs text-gray-500">
+                            Daftar penjemputan yang diselesaikan melewati tanggal jadwal beserta alasan kurir.
+                        </p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-extrabold">
+                        {{ $lateLogs->count() }} Kasus
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-gray-100" style="max-height: 360px; overflow-y: auto;">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-white shadow-sm" style="position: sticky; top: 0; z-index: 10;">
+                            <tr class="border-b border-gray-200 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
+                                <th class="py-3 px-4">Waktu Selesai</th>
+                                <th class="py-3 px-4">Customer & Lokasi</th>
+                                <th class="py-3 px-4">Alasan Keterlambatan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 text-xs">
+                            @forelse ($lateLogs as $log)
+                                <tr class="hover:bg-eco-cream/40 transition">
+                                    <td class="py-3 px-4 whitespace-nowrap text-gray-500">
+                                        {{ $log->completed_at ? \Carbon\Carbon::parse($log->completed_at)->format('d M Y, H:i') : '-' }}
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <p class="font-bold text-eco-dark">{{ $log->user->name ?? 'Warga Surabaya' }}</p>
+                                        <p class="text-[11px] text-gray-500 line-clamp-1">{{ $log->address }}</p>
+                                    </td>
+                                    <td class="py-3 px-4 text-red-700 font-semibold">
+                                        {{ $log->late_completion_reason }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="3" class="py-8 text-center text-gray-400">
+                                        Belum ada kurir yang terlambat menyelesaikan tugas.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            
+            <!-- 5. TABEL SELURUH PERMINTAAN CUSTOMER -->
             <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                     <div>
@@ -288,9 +378,9 @@
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto rounded-xl border border-gray-100" style="max-height: 420px; overflow-y: auto;">
                     <table class="w-full text-left border-collapse" id="adminRequestsTable">
-                        <thead>
+                        <thead class="bg-white shadow-sm" style="position: sticky; top: 0; z-index: 10;">
                             <tr class="border-b border-gray-200 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
                                 <th class="py-3 px-3">Tanggal</th>
                                 <th class="py-3 px-3">Customer</th>
@@ -351,7 +441,8 @@
                     </table>
                 </div>
             </div>
-            <!-- 5. TABEL PENGAJUAN KERJA SAMA KAFE -->
+
+            <!-- 6. TABEL PENGAJUAN KERJA SAMA KAFE -->
             <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
                     <div>
@@ -359,7 +450,7 @@
                             ☕ Pengajuan Kerja Sama Kafe (Mitra Eco-Cup)
                         </h3>
                         <p class="text-xs text-gray-500">
-                            Verifikasi data dari formulir publik <code class="bg-gray-100 px-1.5 py-0.5 rounded">/gabung-kafe</code> untuk membuat akun login <strong>mitra_kafe</strong>.
+                            Verifikasi pengajuan kemitraan kafe untuk mengaktifkan akun login mitra.
                         </p>
                     </div>
                     <span class="inline-flex items-center px-3 py-1 rounded-full bg-eco-cream text-eco-dark text-xs font-bold self-start">
@@ -428,7 +519,7 @@
                                                 </div>
                                             @else
                                                 <a href="{{ route('admin.partnerships.edit', $item) }}"
-                                                class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white border border-gray-300 text-gray-700 text-[11px] font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-eco-dark hover:text-white hover:border-eco-dark hover:shadow-md active:translate-y-0 cursor-pointer">
+                                                   class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-white border border-gray-300 text-gray-700 text-[11px] font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-eco-dark hover:text-white hover:border-eco-dark hover:shadow-md active:translate-y-0 cursor-pointer">
                                                     Edit
                                                 </a>
                                             @endif
@@ -444,9 +535,81 @@
         </div>
     </div>
 
+    <!-- CUSTOM MODAL KONFIRMASI KEMITRAAN KAFE -->
+    <div id="cafeConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div class="bg-white w-full max-w-md rounded-3xl border border-eco-sage/40 shadow-xl overflow-hidden transform transition-all">
+            <div class="p-6 pb-4 text-center">
+                <div id="modalIconWrap" class="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-50 text-eco-dark">
+                    <span id="modalIcon">☕</span>
+                </div>
+                <h3 id="modalTitle" class="font-heading font-extrabold text-xl text-eco-dark">
+                    Konfirmasi Persetujuan
+                </h3>
+                <p id="modalMessage" class="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
+                    Apakah Anda yakin?
+                </p>
+            </div>
+
+            <form id="modalActionForm" method="POST" action="" class="bg-eco-cream/60 px-6 py-4 flex items-center justify-end gap-2.5 border-t border-gray-100">
+                @csrf
+                <button type="button"
+                        onclick="closeCafeModal()"
+                        class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-gray-100 hover:border-gray-300 hover:shadow-sm active:translate-y-0 cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit"
+                        id="modalSubmitBtn"
+                        class="px-5 py-2.5 rounded-xl bg-eco-dark hover:bg-emerald-900 text-white text-xs font-bold transition cursor-pointer shadow-xs">
+                    Ya, Setujui
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL SUKSES ADMIN -->
+    @if (session('success'))
+        <style>
+            @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+            @keyframes modalPopIn { from { opacity: 0; transform: scale(0.92) translateY(12px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+            @keyframes modalFadeOut { from { opacity: 1; } to { opacity: 0; } }
+            @keyframes modalPopOut { from { opacity: 1; transform: scale(1) translateY(0); } to { opacity: 0; transform: scale(0.92) translateY(12px); } }
+            .animate-modal-bg-in { animation: modalFadeIn 0.25s ease-out forwards; }
+            .animate-modal-box-in { animation: modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+            .animate-modal-bg-out { animation: modalFadeOut 0.2s ease-in forwards; }
+            .animate-modal-box-out { animation: modalPopOut 0.2s ease-in forwards; }
+        </style>
+
+        <div id="adminSuccessModal"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-modal-bg-in">
+            <div id="adminSuccessBox"
+                 class="bg-white w-full max-w-md rounded-3xl border border-eco-sage/40 shadow-xl overflow-hidden text-center animate-modal-box-in">
+                <div class="p-6 pb-4">
+                    <div class="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-100 text-eco-dark">
+                        ✅
+                    </div>
+                    <h3 class="font-heading font-extrabold text-xl text-eco-dark">
+                        Berhasil!
+                    </h3>
+                    <p class="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
+                        {{ session('success') }}
+                    </p>
+                </div>
+
+                <div class="bg-eco-cream/60 px-6 py-4 flex justify-center border-t border-gray-100">
+                    <button type="button"
+                            onclick="closeAdminSuccessModal()"
+                            class="px-8 py-2.5 rounded-xl bg-eco-dark text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-md active:translate-y-0 cursor-pointer">
+                        Oke
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- SELURUH SCRIPT (CHART, MAP, FILTER, MODAL) -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // 1. Grafik Tren 7 Hari Terakhir (Bar Berat + Line Jumlah Order)
+            // 1. Grafik Tren 7 Hari Terakhir
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             new Chart(trendCtx, {
                 type: 'bar',
@@ -546,14 +709,82 @@
                 }
             });
 
-            // 4. Filter Pencarian & Status Tabel Permintaan
+            // 4. Peta Leaflet Lokasi Terakhir Kurir + Filter Pilihan Kurir
+            const mapEl = document.getElementById('admin-courier-map');
+            if (mapEl && typeof L !== 'undefined') {
+                const map = L.map('admin-courier-map').setView([-7.2655, 112.7418], 12);
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+
+                const couriers = @json($courierLocations ?? []);
+                const markersByZone = {};
+                const allBounds = [];
+
+                // Buat marker untuk setiap kurir
+                couriers.forEach(c => {
+                    if (c.lat && c.lng) {
+                        const marker = L.marker([c.lat, c.lng])
+                            .addTo(map)
+                            .bindPopup(`
+                                <div style="font-size: 13px; line-height: 1.5;">
+                                    <strong>${c.name}</strong><br>
+                                    <span style="color:#4b5563;">Zona: ${c.zone}</span><br>
+                                    <span>Lokasi: ${c.address}</span><br>
+                                    <span>Status: <b>${c.status}</b> (${c.updated_at})</span>
+                                </div>
+                            `);
+                        markersByZone[c.zone] = marker;
+                        allBounds.push([c.lat, c.lng]);
+                    }
+                });
+
+                if (allBounds.length > 0) {
+                    map.fitBounds(allBounds, { padding: [35, 35] });
+                }
+
+                // Aksi saat tombol filter kurir diklik
+                const filterBtns = document.querySelectorAll('.courier-btn');
+                filterBtns.forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        const selectedZone = this.dataset.zone;
+
+                        // Ubah gaya tombol aktif
+                        filterBtns.forEach(b => {
+                            b.className = 'courier-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-eco-cream/70 text-eco-dark hover:bg-eco-sage/40 border border-eco-sage/30';
+                        });
+                        this.className = 'courier-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-eco-dark text-white shadow-xs';
+
+                        // Tampilkan semua marker atau fokus ke 1 kurir
+                        if (selectedZone === 'all') {
+                            Object.values(markersByZone).forEach(m => m.addTo(map));
+                            if (allBounds.length > 0) {
+                                map.fitBounds(allBounds, { padding: [35, 35] });
+                            }
+                        } else {
+                            Object.entries(markersByZone).forEach(([zone, m]) => {
+                                if (zone === selectedZone) {
+                                    m.addTo(map);
+                                    map.flyTo(m.getLatLng(), 15, { duration: 0.8 });
+                                    m.openPopup();
+                                } else {
+                                    map.removeLayer(m);
+                                }
+                            });
+                        }
+                    });
+                });
+            }
+
+            // 5. Filter Pencarian & Status Tabel Permintaan
             const searchInput = document.getElementById('adminSearchInput');
             const statusFilter = document.getElementById('adminStatusFilter');
             const rows = document.querySelectorAll('.request-row');
 
             function filterRequests() {
-                const keyword = searchInput.value.toLowerCase().trim();
-                const statusVal = statusFilter.value;
+                const keyword = (searchInput?.value || '').toLowerCase().trim();
+                const statusVal = statusFilter?.value || 'all';
 
                 rows.forEach(row => {
                     const text = row.dataset.search || '';
@@ -564,149 +795,53 @@
                 });
             }
 
-            searchInput.addEventListener('input', filterRequests);
-            statusFilter.addEventListener('change', filterRequests);
+            searchInput?.addEventListener('input', filterRequests);
+            statusFilter?.addEventListener('change', filterRequests);
+
+            // 6. Tutup modal kafe jika klik area gelap
+            const cafeModal = document.getElementById('cafeConfirmModal');
+            cafeModal?.addEventListener('click', function (e) {
+                if (e.target === this) closeCafeModal();
+            });
         });
-    </script>
 
-    <!-- CUSTOM MODAL KONFIRMASI KEMITRAAN KAFE -->
-<div id="cafeConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-    <div class="bg-white w-full max-w-md rounded-3xl border border-eco-sage/40 shadow-xl overflow-hidden transform transition-all">
-        <!-- Header Modal -->
-        <div class="p-6 pb-4 text-center">
-            <div id="modalIconWrap" class="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-50 text-eco-dark">
-                <span id="modalIcon">☕</span>
-            </div>
-            <h3 id="modalTitle" class="font-heading font-extrabold text-xl text-eco-dark">
-                Konfirmasi Persetujuan
-            </h3>
-            <p id="modalMessage" class="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
-                Apakah Anda yakin?
-            </p>
-        </div>
+        function openCafeModal(type, actionUrl, cafeName) {
+            const modal = document.getElementById('cafeConfirmModal');
+            const form = document.getElementById('modalActionForm');
+            const iconWrap = document.getElementById('modalIconWrap');
+            const icon = document.getElementById('modalIcon');
+            const title = document.getElementById('modalTitle');
+            const message = document.getElementById('modalMessage');
+            const submitBtn = document.getElementById('modalSubmitBtn');
 
-        <!-- Footer Tombol -->
-        <form id="modalActionForm" method="POST" action="" class="bg-eco-cream/60 px-6 py-4 flex items-center justify-end gap-2.5 border-t border-gray-100">
-            @csrf
-            <button type="button"
-                    onclick="closeCafeModal()"
-                    class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-gray-100 hover:border-gray-300 hover:shadow-sm active:translate-y-0 cursor-pointer">
-                Batal
-            </button>
-            <button type="submit"
-                    id="modalSubmitBtn"
-                    class="px-5 py-2.5 rounded-xl bg-eco-dark hover:bg-emerald-900 text-white text-xs font-bold transition cursor-pointer shadow-xs">
-                Ya, Setujui
-            </button>
-        </form>
-    </div>
-</div>
+            form.action = actionUrl;
 
-<script>
-    function openCafeModal(type, actionUrl, cafeName) {
-        const modal = document.getElementById('cafeConfirmModal');
-        const form = document.getElementById('modalActionForm');
-        const iconWrap = document.getElementById('modalIconWrap');
-        const icon = document.getElementById('modalIcon');
-        const title = document.getElementById('modalTitle');
-        const message = document.getElementById('modalMessage');
-        const submitBtn = document.getElementById('modalSubmitBtn');
+            if (type === 'approve') {
+                iconWrap.className = 'w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-100 text-eco-dark';
+                icon.textContent = '☕';
+                title.textContent = 'Setujui Kemitraan Kafe?';
+                message.innerHTML = `Setujui pengajuan dari <strong class="text-eco-dark">${cafeName}</strong> dan buatkan akun login <strong>mitra_kafe</strong> secara otomatis?`;
+                submitBtn.className = 'px-5 py-2.5 rounded-xl bg-eco-dark text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-md active:translate-y-0 cursor-pointer';
+                submitBtn.textContent = 'Ya, Setujui & Buat Akun';
+            } else {
+                iconWrap.className = 'w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-red-100 text-red-700';
+                icon.textContent = '⚠️';
+                title.textContent = 'Tolak Pengajuan Kafe?';
+                message.innerHTML = `Anda akan menolak pengajuan kerja sama dari <strong class="text-gray-900">${cafeName}</strong>. Status akan diubah menjadi Rejected.`;
+                submitBtn.className = 'px-5 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:translate-y-0 cursor-pointer';
+                submitBtn.textContent = 'Ya, Tolak Pengajuan';
+            }
 
-        form.action = actionUrl;
-
-        if (type === 'approve') {
-            iconWrap.className = 'w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-100 text-eco-dark';
-            icon.textContent = '☕';
-            title.textContent = 'Setujui Kemitraan Kafe?';
-            message.innerHTML = `Setujui pengajuan dari <strong class="text-eco-dark">${cafeName}</strong> dan buatkan akun login <strong>mitra_kafe</strong> secara otomatis?`;
-            submitBtn.className = 'px-5 py-2.5 rounded-xl bg-eco-dark text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-md active:translate-y-0 cursor-pointer';
-            submitBtn.textContent = 'Ya, Setujui & Buat Akun';
-        } else {
-            iconWrap.className = 'w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-red-100 text-red-700';
-            icon.textContent = '⚠️';
-            title.textContent = 'Tolak Pengajuan Kafe?';
-            message.innerHTML = `Anda akan menolak pengajuan kerja sama dari <strong class="text-gray-900">${cafeName}</strong>. Status akan diubah menjadi Rejected.`;
-            submitBtn.className = 'px-5 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:translate-y-0 cursor-pointer';
-            submitBtn.textContent = 'Ya, Tolak Pengajuan';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
+        function closeCafeModal() {
+            const modal = document.getElementById('cafeConfirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
 
-    function closeCafeModal() {
-        const modal = document.getElementById('cafeConfirmModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }
-
-    // Tutup modal jika klik area gelap di luar kotak
-    document.getElementById('cafeConfirmModal').addEventListener('click', function (e) {
-        if (e.target === this) {
-            closeCafeModal();
-        }
-    });
-</script>
-
-@if (session('success'))
-    <style>
-        @keyframes modalFadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        @keyframes modalPopIn {
-            from { opacity: 0; transform: scale(0.92) translateY(12px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        @keyframes modalFadeOut {
-            from { opacity: 1; }
-            to { opacity: 0; }
-        }
-        @keyframes modalPopOut {
-            from { opacity: 1; transform: scale(1) translateY(0); }
-            to { opacity: 0; transform: scale(0.92) translateY(12px); }
-        }
-        .animate-modal-bg-in {
-            animation: modalFadeIn 0.25s ease-out forwards;
-        }
-        .animate-modal-box-in {
-            animation: modalPopIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .animate-modal-bg-out {
-            animation: modalFadeOut 0.2s ease-in forwards;
-        }
-        .animate-modal-box-out {
-            animation: modalPopOut 0.2s ease-in forwards;
-        }
-    </style>
-
-    <div id="adminSuccessModal"
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-modal-bg-in">
-        <div id="adminSuccessBox"
-             class="bg-white w-full max-w-md rounded-3xl border border-eco-sage/40 shadow-xl overflow-hidden text-center animate-modal-box-in">
-            <div class="p-6 pb-4">
-                <div class="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-100 text-eco-dark">
-                    ✅
-                </div>
-                <h3 class="font-heading font-extrabold text-xl text-eco-dark">
-                    Berhasil!
-                </h3>
-                <p class="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
-                    {{ session('success') }}
-                </p>
-            </div>
-
-            <div class="bg-eco-cream/60 px-6 py-4 flex justify-center border-t border-gray-100">
-                <button type="button"
-                        onclick="closeAdminSuccessModal()"
-                        class="px-8 py-2.5 rounded-xl bg-eco-dark text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-md active:translate-y-0 cursor-pointer">
-                    Oke
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script>
         function closeAdminSuccessModal() {
             const modal = document.getElementById('adminSuccessModal');
             const box = document.getElementById('adminSuccessBox');
@@ -719,6 +854,4 @@
             }
         }
     </script>
-@endif
-
 </x-app-layout>
