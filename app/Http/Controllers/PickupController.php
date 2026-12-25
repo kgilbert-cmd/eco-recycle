@@ -34,12 +34,33 @@ class PickupController extends Controller
             'recurring_days.*' => 'integer|between:1,7',
         ]);
 
-        // 👇👇👇 KODE YANG KAMU HIGHLIGHT DITARUH DI SINI 👇👇👇
         $isRecurring = $request->boolean('is_recurring');
         $recurringDays = ($isRecurring && !empty($request->recurring_days) && $request->recurring_mode !== 'daily')
             ? array_map('intval', $request->recurring_days)
             : null;
 
+        $userId = auth()->id();
+        $pickupDate = $request->pickup_date ?? now()->toDateString();
+        $session = $request->session ?? 'Sesi Pagi'; // sesuaikan dengan nama input sesi di form kamu
+
+        // Hitung total berat yang sudah diajukan customer pada tanggal & sesi yang sama (selain yang dibatalkan/ditolak)
+        $existingWeight = \App\Models\Pickup::where('user_id', $userId)
+            ->whereDate('pickup_date', $pickupDate)
+            ->where('notes', 'like', "%{$session}%")
+            ->whereNotIn('status', ['dibatalkan', 'cancelled', 'ditolak', 'rejected'])
+            ->sum('estimated_weight');
+
+        $newWeight = (float) $request->estimated_weight;
+
+        if (($existingWeight + $newWeight) > 20) {
+            $sisa = max(0, 20 - $existingWeight);
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'estimated_weight' => "Kuota penjemputan {$session} pada {$pickupDate} sudah penuh / melebihi batas 20 kg. Sisa kuota Anda: {$sisa} kg."
+                ]);
+        }
+        
         Pickup::create([
             'user_id'          => Auth::id(),
             'waste_type'       => $request->waste_type,
@@ -52,7 +73,6 @@ class PickupController extends Controller
             'recurring_days'   => $recurringDays,
             'skipped_dates'    => [],
         ]);
-        // 👆👆👆 SAMPAI SINI 👆👆👆
 
         return redirect()->route('pickups.index')->with('success', 'Pengajuan setor sampah berhasil dikirim!');
     }

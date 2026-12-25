@@ -3,21 +3,23 @@
 use App\Http\Controllers\PickupController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VoucherController;
-use App\Models\Pickup;
+use App\Mail\CafePartnershipApprovedMail;
 use App\Models\CafePartnership;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+use App\Models\Pickup;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use App\Mail\CafePartnershipApprovedMail;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
+use App\Mail\CafePartnershipRejectedMail;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    
+
     // Dashboard Utama (Auto-Redirect Berdasarkan Role)
     Route::get('/dashboard', function () {
         $role = auth()->user()->role;
@@ -37,13 +39,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return view('dashboard');
     })->name('dashboard');
 
-    // --- FITUR ADMIN ECO-RECYCLE ---
-    Route::middleware('role:admin')->group(function () {
-        Route::get('/admin/dashboard', function () {
-            return view('dashboard-admin');
-        })->name('admin.dashboard');
-    });
-
     // --- FITUR WARGA (SETOR SAMPAH & VOUCHER) ---
     Route::middleware('role:pribadi')->group(function () {
         // Pickup Sampah
@@ -55,7 +50,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/pickups/{pickup}/reschedule/accept', function (Pickup $pickup) {
             abort_if($pickup->user_id !== auth()->id(), 403);
 
-            // Cek apakah sudah lewat 24 jam
             if ($pickup->reschedule_expires_at && now()->greaterThan($pickup->reschedule_expires_at)) {
                 $pickup->update(['status' => 'dibatalkan']);
                 return back()->with('error', 'Waktu konfirmasi 24 jam telah habis. Penjemputan otomatis dibatalkan, silakan buat form pengambilan baru.');
@@ -120,45 +114,76 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // --- FITUR MITRA KURIR ---
     Route::middleware('role:mitra_kurir')->group(function () {
         Route::get('/mitra-kurir/dashboard', function () {
-            return view('dashboard-kurir');
+            $email = strtolower(auth()->user()->email);
+
+            // Deteksi zona otomatis dari email kurir yang login
+            $myZone = 'Pusat';
+            if (str_contains($email, 'barat'))        $myZone = 'Barat';
+            elseif (str_contains($email, 'timur'))    $myZone = 'Timur';
+            elseif (str_contains($email, 'selatan'))  $myZone = 'Selatan';
+            elseif (str_contains($email, 'utara'))    $myZone = 'Utara';
+
+            // Filter: kurir HANYA melihat penjemputan di zonanya sendiri
+            $myPickups = Pickup::with('user')
+                ->where('address', 'like', "%Surabaya {$myZone}%")
+                ->orderByDesc('created_at')
+                ->get();
+
+            return view('dashboard-kurir', compact('myZone', 'myPickups'));
         })->name('kurir.dashboard');
 
         Route::get('/mitra-kurir/pickups', [PickupController::class, 'kurirIndex'])->name('kurir.pickups.index');
         Route::patch('/mitra-kurir/pickups/{pickup}', [PickupController::class, 'updateStatus'])->name('kurir.pickups.update');
 
-        // Route Kurir Menyelesaikan Penjemputan & Menambah Poin Customer Otomatis
         Route::patch('/mitra-kurir/pickups/{pickup}/complete', function (Request $request, Pickup $pickup) {
-            if (!in_array($pickup->status, ['selesai', 'completed'])) {
-                $actualWeight = (float) ($request->input('actual_weight') ?: $pickup->estimated_weight);
+        if (!in_array($pickup->status, ['selesai', 'completed'])) {
+            // Cek apakah jadwal penjemputan sudah lewat dari hari ini
+            $jadwalTanggal = $pickup->pickup_date
+                ? \Carbon\Carbon::parse($pickup->pickup_date)->startOfDay()
+                : $pickup->created_at->startOfDay();
 
-                // Hitung poin berdasarkan kategori sampah
-                $rate = 400;
-                $type = strtolower($pickup->waste_type ?? '');
-                if (str_contains($type, 'logam')) {
-                    $rate = 800;
-                } elseif (str_contains($type, 'plastik')) {
-                    $rate = 500;
-                } elseif (str_contains($type, 'kaca')) {
-                    $rate = 400;
-                } elseif (str_contains($type, 'kertas')) {
-                    $rate = 300;
-                }
+            $isLate = now()->startOfDay()->greaterThan($jadwalTanggal);
 
-                $earnedPoints = (int) round($actualWeight * $rate);
-
-                $pickup->update([
-                    'status' => 'selesai',
-                    'estimated_weight' => $actualWeight,
+            // Jika telat (diselesaikan di keesokan hari atau lebih), wajib isi alasan
+            if ($isLate) {
+                $request->validate([
+                    'late_completion_reason' => 'required|string|min:5|max:255',
+                ], [
+                    'late_completion_reason.required' => 'Karena penjemputan melewati jadwal, wajib mengisi alasan keterlambatan klik selesai.',
                 ]);
-
-                if ($pickup->user) {
-                    $pickup->user->increment('points', $earnedPoints);
-                    $pickup->user->increment('total_points', $earnedPoints);
-                }
             }
 
-            return back()->with('success', 'Rute #1 selesai dijemput! Posisi kurir berpindah ke lokasi ini & rute berikutnya naik menjadi Rute #1.');
-        })->name('kurir.pickups.complete');
+            $actualWeight = (float) ($request->input('actual_weight') ?: $pickup->estimated_weight);
+
+            $rate = 400;
+            $type = strtolower($pickup->waste_type ?? '');
+            if (str_contains($type, 'logam')) {
+                $rate = 800;
+            } elseif (str_contains($type, 'plastik')) {
+                $rate = 500;
+            } elseif (str_contains($type, 'kaca')) {
+                $rate = 400;
+            } elseif (str_contains($type, 'kertas')) {
+                $rate = 300;
+            }
+
+            $earnedPoints = (int) round($actualWeight * $rate);
+
+            $pickup->update([
+                'status'                 => 'selesai',
+                'estimated_weight'       => $actualWeight,
+                'completed_at'           => now(),
+                'is_late_completion'     => $isLate,
+                'late_completion_reason' => $isLate ? $request->late_completion_reason : null,
+            ]);
+
+            if ($pickup->user) {
+                $pickup->user->increment('points', $earnedPoints);
+            }
+        }
+
+        return back()->with('success', 'Rute #1 selesai dijemput! Posisi kurir berpindah ke lokasi ini & rute berikutnya naik menjadi Rute #1.');
+    })->name('kurir.pickups.complete');
 
         // Route Kurir Mengajukan Reschedule (Tanggal + Sesi Pagi / Sesi Sore)
         Route::post('/mitra-kurir/pickups/{pickup}/reschedule', function (Request $request, Pickup $pickup) {
@@ -208,7 +233,13 @@ Route::post('/gabung-kafe', function (Request $request) {
     $validated = $request->validate([
         'cafe_name'      => 'required|string|max:120',
         'pic_name'       => 'required|string|max:120',
-        'email'          => 'required|email|max:150|unique:cafe_partnerships,email',
+        'email' => [
+            'required',
+            'email',
+            Rule::unique('cafe_partnerships', 'email')->where(function ($query) {
+                return $query->whereNotIn('status', ['rejected', 'ditolak']);
+            }),
+        ],
         'password'       => 'required|string|min:8|confirmed',
         'whatsapp'       => 'required|string|max:25',
         'zone'           => 'required|in:Surabaya',
@@ -218,7 +249,10 @@ Route::post('/gabung-kafe', function (Request $request) {
 
     $validated['password'] = Hash::make($validated['password']);
 
-    CafePartnership::create($validated);
+    CafePartnership::updateOrCreate(
+        ['email' => $validated['email']],
+        array_merge($validated, ['status' => 'pending'])
+    );
 
     return redirect()->route('cafe-join.create')
         ->with('success', 'Pengajuan kerja sama berhasil dikirim! Setelah disetujui Admin, Anda dapat langsung login menggunakan email dan password yang Anda daftarkan.');
@@ -228,7 +262,49 @@ Route::post('/gabung-kafe', function (Request $request) {
 Route::middleware('role:admin')->group(function () {
     Route::get('/admin/dashboard', function () {
         $partnerships = CafePartnership::latest()->get();
-        return view('dashboard-admin', compact('partnerships'));
+
+        $lateLogs = Pickup::with('user')
+            ->where('is_late_completion', true)
+            ->latest('completed_at')
+            ->get();
+
+        $allPickups = Pickup::with('user')->latest()->get();
+        
+       // Ambil titik lokasi terakhir penjemputan khusus 5 armada kurir Surabaya
+        $couriers = User::where('role', 'mitra_kurir')
+            ->where('email', 'like', 'kurir.%@ecorecycle.id')
+            ->get();
+        $courierLocations = $couriers->map(function ($courier) {
+            $zone = 'Pusat';
+            if (str_contains(strtolower($courier->email), 'barat')) $zone = 'Barat';
+            elseif (str_contains(strtolower($courier->email), 'timur')) $zone = 'Timur';
+            elseif (str_contains(strtolower($courier->email), 'selatan')) $zone = 'Selatan';
+            elseif (str_contains(strtolower($courier->email), 'utara')) $zone = 'Utara';
+
+            $lastPickup = Pickup::where('address', 'like', "%Surabaya {$zone}%")
+                ->orderByRaw("CASE WHEN status IN ('selesai', 'completed') THEN 0 ELSE 1 END")
+                ->orderByDesc('updated_at')
+                ->first();
+
+            $lat = null;
+            $lng = null;
+            if ($lastPickup && $lastPickup->notes && preg_match('/GPS:\s*([-\d.]+)\s*,\s*([-\d.]+)/', $lastPickup->notes, $matches)) {
+                $lat = (float) $matches[1];
+                $lng = (float) $matches[2];
+            }
+
+            return [
+                'name'       => $courier->name,
+                'zone'       => "Surabaya {$zone}",
+                'address'    => $lastPickup?->address ?? 'Belum ada penjemputan',
+                'status'     => $lastPickup?->status ?? '-',
+                'updated_at' => $lastPickup?->updated_at?->diffForHumans() ?? '-',
+                'lat'        => $lat,
+                'lng'        => $lng,
+            ];
+        });
+
+        return view('dashboard-admin', compact('partnerships', 'courierLocations', 'allPickups', 'lateLogs'));
     })->name('admin.dashboard');
 
     // Setujui Pengajuan Kafe & Otomatis Buat Akun Login mitra_kafe
@@ -263,14 +339,42 @@ Route::middleware('role:admin')->group(function () {
     // Tolak Pengajuan Kafe
     Route::post('/admin/partnerships/{partnership}/reject', function (CafePartnership $partnership) {
         $partnership->update(['status' => 'rejected']);
+
+        // Kirim email notifikasi penolakan otomatis ke email kafe
+        Mail::to($partnership->email)->send(new CafePartnershipRejectedMail($partnership));
+
+        \App\Models\User::where('email', $partnership->email)
+            ->where('role', 'mitra_kafe')
+            ->delete();
+
         return back()->with('success', "Pengajuan {$partnership->cafe_name} telah ditolak.");
     })->name('admin.partnerships.reject');
+
+    Route::get('/admin/customers', function () {
+        $customers = User::where('role', 'pribadi')
+            ->latest()
+            ->get();
+
+        return view('admin.customers', compact('customers'));
+    })->name('admin.customers');
+
+    // Halaman Permintaan Sampah (Admin)
+    Route::get('/admin/pickups', function () {
+        $allPickups = Pickup::with('user')->latest()->get();
+        return view('admin.pickups', compact('allPickups'));
+    })->name('admin.pickups');
+
+    // Halaman Mitra Kafe (Admin)
+    Route::get('/admin/partnerships', function () {
+        $partnerships = CafePartnership::latest()->get();
+        return view('admin.partnerships', compact('partnerships'));
+    })->name('admin.partnerships');
 });
 
 // Halaman Edit Kemitraan Kafe
 Route::get('/admin/partnerships/{partnership}/edit', function (CafePartnership $partnership) {
     return view('admin.partnerships-edit', compact('partnership'));
-})->name('admin.partnerships.edit');
+})->middleware('auth')->name('admin.partnerships.edit');
 
 // Simpan Perubahan Data Kemitraan Kafe (sekaligus sinkron nama & email ke tabel users)
 Route::put('/admin/partnerships/{partnership}', function (Request $request, CafePartnership $partnership) {
