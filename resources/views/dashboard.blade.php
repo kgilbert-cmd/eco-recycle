@@ -37,25 +37,76 @@
         $targetPoints = 5000;
         $progress = min(100, ($totalPoints / $targetPoints) * 100);
 
-        // Ambil Data Leaderboard Warga (Urut Poin Tertinggi)
-        $leaderboardUsers = \App\Models\User::where('role', 'pribadi')
-            ->orderByDesc('total_points')
-            ->orderBy('name')
-            ->get();
+        // --- FILTER LEADERBOARD BULANAN DINAMIS ---
+        $selectedMonth = (int) request('lb_month', now()->month);
+        $selectedYear  = (int) request('lb_year', now()->year);
+        $isCurrentMonth = ($selectedMonth === (int) now()->month && $selectedYear === (int) now()->year);
 
-        // Jika kolom role berbeda/kosong di seeder, fallback ambil semua user non-mitra
+        // Nama bulan dalam Bahasa Indonesia
+        $monthsList = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $selectedMonthName = $monthsList[$selectedMonth] ?? now()->translatedFormat('F');
+
+        // Daftar tahun otomatis: dari tahun paling lama di tabel pickups s/d tahun sekarang (otomatis update saat 2027!)
+        $earliestYear = \Illuminate\Support\Facades\Schema::hasTable('pickups')
+            ? (\Illuminate\Support\Facades\DB::table('pickups')->min(\Illuminate\Support\Facades\DB::raw('YEAR(created_at)')) ?? now()->year)
+            : now()->year;
+        $yearsList = range(now()->year, min((int) $earliestYear, now()->year));
+
+        // Hitung poin dari pickups HANYA jika bukan bulan berjalan (untuk arsip bulan lalu / reset bulan baru)
+        $monthlyPointsMap = collect();
+        if (!$isCurrentMonth && \Illuminate\Support\Facades\Schema::hasTable('pickups')) {
+            $monthlyPointsMap = \Illuminate\Support\Facades\DB::table('pickups')
+                ->whereIn('status', ['selesai', 'completed', 'Selesai', 'Completed'])
+                ->whereMonth('updated_at', $selectedMonth)
+                ->whereYear('updated_at', $selectedYear)
+                ->select('user_id', \Illuminate\Support\Facades\DB::raw('SUM(estimated_weight * 100) as monthly_points'))
+                ->groupBy('user_id')
+                ->pluck('monthly_points', 'user_id');
+        }
+
+        // Ambil semua warga pribadi & pasangkan poinnya
+        $leaderboardUsers = \App\Models\User::where('role', 'pribadi')
+            ->get()
+            ->map(function ($u) use ($isCurrentMonth, $monthlyPointsMap) {
+                $u->monthly_points = $isCurrentMonth
+                    ? (int) ($u->total_points ?? 0)
+                    : (int) ($monthlyPointsMap[$u->id] ?? 0);
+                return $u;
+            })
+            ->sort(function ($a, $b) {
+                if ($b->monthly_points !== $a->monthly_points) {
+                    return $b->monthly_points <=> $a->monthly_points;
+                }
+                return strcmp($a->name, $b->name);
+            })
+            ->values();
+
+        // Fallback jika role berbeda/kosong
         if ($leaderboardUsers->isEmpty()) {
-            $leaderboardUsers = \App\Models\User::orderByDesc('total_points')->get();
+            $leaderboardUsers = \App\Models\User::get()
+                ->map(function ($u) use ($isCurrentMonth, $monthlyPointsMap) {
+                    $u->monthly_points = $isCurrentMonth
+                        ? (int) ($u->total_points ?? 0)
+                        : (int) ($monthlyPointsMap[$u->id] ?? 0);
+                    return $u;
+                })
+                ->sortByDesc('monthly_points')
+                ->values();
         }
 
         $topThree = $leaderboardUsers->take(3)->values();
         $restList = $leaderboardUsers->slice(3, 7)->values();
 
-        // Hitung peringkat user saat ini
+        // Hitung peringkat user saat ini untuk bulan yang dipilih
+        $myMonthlyPoints = $isCurrentMonth ? (int) $totalPoints : (int) ($monthlyPointsMap[$user->id] ?? 0);
         $myRankIndex = $leaderboardUsers->search(fn($u) => $u->id === $user->id);
         $myRank = $myRankIndex !== false ? $myRankIndex + 1 : '-';
         $aboveUser = ($myRankIndex !== false && $myRankIndex > 0) ? $leaderboardUsers[$myRankIndex - 1] : null;
-        $pointsToOvertake = $aboveUser ? max(1, ($aboveUser->total_points - $totalPoints) + 10) : 0;
+        $pointsToOvertake = $aboveUser ? max(1, ($aboveUser->monthly_points - $myMonthlyPoints) + 10) : 0;
     @endphp
 
     <div class="py-10 bg-eco-cream min-h-screen">
@@ -119,7 +170,7 @@
             <!-- 2. MENU UTAMA 3R -->
             <div id="aksi" class="scroll-mt-24">
                 <h3 class="font-heading font-bold text-lg text-eco-dark mb-4 px-1">Pilih Aksi Ramah Lingkungan</h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                     <!-- Card 1: Setor Sampah -->
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between hover:shadow-md transition">
@@ -143,26 +194,7 @@
                         </div>
                     </div>
 
-                    <!-- Card 2: Reuse Corner -->
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between hover:shadow-md transition">
-                        <div>
-                            <div class="w-12 h-12 bg-eco-cream rounded-xl flex items-center justify-center text-eco-dark font-bold text-2xl mb-4">
-                                📦
-                            </div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-eco-sage">Reuse</span>
-                            <h4 class="font-heading font-semibold text-xl text-eco-dark mt-1 mb-2">Reuse Corner</h4>
-                            <p class="text-sm text-gray-600 leading-relaxed">
-                                Punya botol kaca, tumbler, atau barang layak pakai? Donasikan atau jual murah ke kafe mitra & warga yang membutuhkan.
-                            </p>
-                        </div>
-                        <div class="mt-6 pt-4 border-t border-gray-100">
-                            <a href="#reuse-corner" onclick="alert('Fitur Reuse Corner segera dihubungkan ke route!')" class="block w-full text-center bg-eco-sage hover:bg-emerald-600 text-eco-dark hover:text-white font-bold py-2.5 px-4 rounded-xl text-sm transition">
-                                Jelajahi Barang Bekas
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Card 3: Eco-Cup & Reward -->
+                    <!-- Card 2: Eco-Cup & Reward -->
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between hover:shadow-md transition">
                         <div>
                             <div class="w-12 h-12 bg-eco-cream rounded-xl flex items-center justify-center text-eco-dark font-bold text-2xl mb-4">
@@ -193,17 +225,38 @@
             <!-- 3. LEADERBOARD WARGA ECO-RECYCLE SURABAYA -->
             <div id="leaderboard" class="bg-white rounded-3xl shadow-sm border border-eco-sage/30 overflow-hidden">
                 <!-- Header Leaderboard -->
-                <div class="bg-eco-dark text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="bg-eco-dark text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                     <div>
                         <span class="text-xs uppercase tracking-widest text-eco-sage font-bold block mb-1">
                             🏆 Papan Peringkat Pahlawan Lingkungan
                         </span>
                         <h3 class="font-heading text-2xl font-bold text-white">
-                            Leaderboard Warga Surabaya
+                            Leaderboard Warga — {{ $selectedMonthName }} {{ $selectedYear }}
                         </h3>
                         <p class="text-xs text-eco-cream/80 mt-1">
-                            Peringkat dihitung berdasarkan total poin kontribusi setor sampah dan aksi Eco-Cup.
+                            Peringkat dihitung berdasarkan poin setor sampah bulan ini dan otomatis reset setiap ganti bulan.
                         </p>
+
+                        <!-- 2 Dropdown Filter Bulan & Tahun -->
+                        <form method="GET" action="{{ route('dashboard') }}#leaderboard" class="flex flex-wrap items-center gap-2.5 mt-4">
+                            <select name="lb_month" onchange="this.form.submit()"
+                                    class="text-xs font-semibold rounded-xl border border-white/20 bg-white/10 text-white pl-3.5 pr-9 py-2 focus:outline-none focus:ring-2 focus:ring-eco-sage cursor-pointer">
+                                @foreach($monthsList as $num => $name)
+                                    <option value="{{ $num }}" class="text-eco-dark bg-white" {{ $selectedMonth === $num ? 'selected' : '' }}>
+                                        {{ $name }}
+                                    </option>
+                                @endforeach
+                            </select>
+
+                            <select name="lb_year" onchange="this.form.submit()"
+                                    class="text-xs font-semibold rounded-xl border border-white/20 bg-white/10 text-white pl-3.5 pr-9 py-2 focus:outline-none focus:ring-2 focus:ring-eco-sage cursor-pointer">
+                                @foreach($yearsList as $yr)
+                                    <option value="{{ $yr }}" class="text-eco-dark bg-white" {{ $selectedYear === $yr ? 'selected' : '' }}>
+                                        {{ $yr }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </form>
                     </div>
 
                     <!-- Status Peringkat User Login -->
@@ -266,7 +319,7 @@
                                     <div class="mt-4 pt-3 border-t border-gray-200/70 flex items-baseline justify-between">
                                         <span class="text-xs text-gray-500 font-medium">Total Poin</span>
                                         <span class="font-heading font-bold text-lg text-eco-dark">
-                                            {{ number_format($leader->total_points ?? 0) }} <span class="text-xs font-normal text-eco-sage">Pts</span>
+                                            {{ number_format($leader->monthly_points ?? 0) }} <span class="text-xs font-normal text-eco-sage">Pts</span>
                                         </span>
                                     </div>
                                 </div>
@@ -307,7 +360,7 @@
                                                 </span>
                                             </td>
                                             <td class="py-3.5 px-4 text-right font-heading font-bold text-eco-dark">
-                                                {{ number_format($member->total_points ?? 0) }} <span class="text-xs font-normal text-gray-500">Pts</span>
+                                                {{ number_format($member->monthly_points ?? 0) }} <span class="text-xs font-normal text-gray-500">Pts</span>
                                             </td>
                                         </tr>
                                     @endforeach

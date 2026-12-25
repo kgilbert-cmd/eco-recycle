@@ -84,16 +84,23 @@
                                             Promo Spesial
                                         @endif
                                     </span>
-                                    <form action="{{ route('vouchers.redeem', $voucher->id) }}" method="POST"
-                                          class="form-redeem"
-                                          data-title="{{ $voucher->title }}"
-                                          data-required="{{ $voucher->points_required }}"
-                                          data-saldo="{{ auth()->user()->points ?? 0 }}">
-                                        @csrf
-                                        <button type="submit" class="bg-eco-dark hover:bg-emerald-900 text-eco-cream text-xs px-4 py-2 rounded-xl font-semibold transition shadow-sm">
-                                            Tukar Voucher
+                                    @if(in_array($voucher->id, $redeemedVoucherIds ?? []))
+                                        <button type="button" disabled
+                                                class="bg-stone-200 text-stone-500 border border-stone-300 text-xs px-4 py-2 rounded-xl font-semibold cursor-not-allowed">
+                                            ✓ Sudah Ditukar
                                         </button>
-                                    </form>
+                                    @else
+                                        <form action="{{ route('vouchers.redeem', $voucher->id) }}" method="POST"
+                                              class="form-redeem"
+                                              data-title="{{ $voucher->title }}"
+                                              data-required="{{ $voucher->points_required }}"
+                                              data-saldo="{{ auth()->user()->points ?? 0 }}">
+                                            @csrf
+                                            <button type="submit" class="bg-eco-dark hover:bg-emerald-900 text-eco-cream text-xs px-4 py-2 rounded-xl font-semibold transition shadow-sm cursor-pointer">
+                                                Tukar Voucher
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach

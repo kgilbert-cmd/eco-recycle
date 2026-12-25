@@ -93,13 +93,24 @@ class VoucherController extends Controller
                 : $aDate <=> $bDate;
         })->values();
 
-        return view('vouchers.index', compact('vouchers', 'myVouchers', 'usedVouchers', 'cafes', 'sortExpiry'));
+        $redeemedVoucherIds = $allUserVouchers->pluck('voucher_id')->unique()->values()->all();
+
+        return view('vouchers.index', compact('vouchers', 'myVouchers', 'usedVouchers', 'cafes', 'sortExpiry', 'redeemedVoucherIds'));
     }
 
     // 2. Warga menukar poin dengan kode voucher
     public function redeem(Voucher $voucher)
     {
         $user = Auth::user();
+
+        // Cek apakah warga sudah pernah menukar voucher ini
+        $alreadyRedeemed = VoucherRedemption::where('user_id', $user->id)
+            ->where('voucher_id', $voucher->id)
+            ->exists();
+
+        if ($alreadyRedeemed) {
+            return redirect()->back()->with('error', 'Voucher ini sudah pernah Anda tukar (batas 1x tukar per voucher).');
+        }
 
         if ($user->points < $voucher->points_required) {
             return redirect()->back()->with('error', 'Poin Anda tidak cukup!');
