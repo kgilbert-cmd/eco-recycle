@@ -91,16 +91,33 @@ class PickupController extends Controller
             'status' => 'required|in:pending,diproses,selesai,dibatalkan',
         ]);
 
+        // Simpan status lama SEBELUM di-update
+        $oldStatus = $pickup->status;
+
         $pickup->update([
             'status' => $request->status,
         ]);
 
-        // Jika status diubah menjadi 'selesai', tambahkan poin ke akun Warga (misal: 100 poin per kg)
-        if ($request->status === 'selesai') {
+        // Tambahkan poin HANYA jika status berubah ke 'selesai' dari status sebelumnya (cegah dobel tambah poin)
+        if ($request->status === 'selesai' && !in_array($oldStatus, ['selesai', 'completed'])) {
             $user = $pickup->user;
-            $earnedPoints = (int) ($pickup->estimated_weight * 100);
-            $user->increment('points', $earnedPoints);
-            $user->increment('total_points', $earnedPoints);
+            if ($user) {
+                $rate = 400;
+                $type = strtolower($pickup->waste_type ?? '');
+                if (str_contains($type, 'logam')) {
+                    $rate = 800;
+                } elseif (str_contains($type, 'plastik')) {
+                    $rate = 500;
+                } elseif (str_contains($type, 'kaca')) {
+                    $rate = 400;
+                } elseif (str_contains($type, 'kertas')) {
+                    $rate = 300;
+                }
+
+                $earnedPoints = (int) round($pickup->estimated_weight * $rate);
+                $user->increment('points', $earnedPoints);
+                $user->increment('total_points', $earnedPoints);
+            }
         }
 
         return redirect()->back()->with('success', 'Status pengajuan berhasil diperbarui!');

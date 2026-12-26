@@ -182,6 +182,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             if ($pickup->user) {
                 $pickup->user->increment('points', $earnedPoints);
+                $pickup->user->increment('total_points', $earnedPoints);
             }
         }
 

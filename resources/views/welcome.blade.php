@@ -28,13 +28,37 @@
         $totalWarga = 0;
         $totalKgTerkumpul = 0;
         try {
-            $topLeaders = \App\Models\User::where('role', 'pribadi')
-                ->orderByDesc('points')
-                ->take(3)
-                ->get();
-            if ($topLeaders->isEmpty()) {
-                $topLeaders = \App\Models\User::orderByDesc('points')->take(3)->get();
+            $isLaunchMonth = (now()->year === 2026 && now()->month === 12);
+
+            if ($isLaunchMonth) {
+                $topLeaders = \App\Models\User::where('role', 'pribadi')
+                    ->orderByDesc('total_points')
+                    ->take(3)
+                    ->get()
+                    ->map(function ($u) {
+                        $u->display_points = (int) ($u->total_points ?? 0);
+                        return $u;
+                    });
+            } else {
+                $monthlyPointsMap = \Illuminate\Support\Facades\DB::table('pickups')
+                    ->whereIn('status', ['selesai', 'completed', 'Selesai', 'Completed'])
+                    ->whereMonth('updated_at', now()->month)
+                    ->whereYear('updated_at', now()->year)
+                    ->select('user_id', \Illuminate\Support\Facades\DB::raw('SUM(estimated_weight * 100) as monthly_points'))
+                    ->groupBy('user_id')
+                    ->pluck('monthly_points', 'user_id');
+
+                $topLeaders = \App\Models\User::where('role', 'pribadi')
+                    ->get()
+                    ->map(function ($u) use ($monthlyPointsMap) {
+                        $u->display_points = (int) ($monthlyPointsMap[$u->id] ?? 0);
+                        return $u;
+                    })
+                    ->sortByDesc('display_points')
+                    ->take(3)
+                    ->values();
             }
+
             $totalWarga = \App\Models\User::where('role', 'pribadi')->count();
             $totalKgTerkumpul = \App\Models\Pickup::whereIn('status', ['completed', 'selesai'])->sum('estimated_weight');
         } catch (\Throwable $e) {
@@ -571,11 +595,11 @@
                 impactMotorEl.textContent = '~' + motorKm.toLocaleString('id-ID') + ' km';
                 impactPoinEl.textContent  = totalPoin.toLocaleString('id-ID') + ' Poin';
 
-                if (totalBerat >= 3.0) {
+                if (totalBerat >= 7.0) {
                     statusSyaratEl.textContent = '✓ Memenuhi syarat pickup';
                     statusSyaratEl.className = 'font-bold text-emerald-800';
                 } else {
-                    statusSyaratEl.textContent = 'Min. 3.0 kg untuk pickup (Drop-off bebas)';
+                    statusSyaratEl.textContent = 'Min. 7.0 kg untuk pickup (Drop-off bebas)';
                     statusSyaratEl.className = 'font-semibold text-amber-700';
                 }
             }
@@ -765,7 +789,7 @@
                         </div>
                         <h3 class="font-heading font-bold text-lg text-eco-dark">Pilah & Ajukan di Aplikasi</h3>
                         <p class="text-sm text-gray-600 leading-relaxed">
-                            Masukkan perkiraan berat tiap jenis sampah dan tandai titik rumahmu di peta Surabaya (minimal 3 kg untuk Pickup, atau bebas minimal via Drop-off).
+                            Masukkan perkiraan berat tiap jenis sampah dan tandai titik rumahmu di peta Surabaya (minimal 7 kg untuk Pickup, atau bebas minimal via Drop-off).
                         </p>
                     </div>
 
@@ -800,8 +824,13 @@
             <div class="bg-eco-dark text-white rounded-[2rem] p-8 sm:p-10 shadow-lg border border-eco-sage/20">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                     <div>
-                        <span class="text-xs font-extrabold uppercase tracking-widest text-eco-sage">🏆 Apresiasi Kontribusi Warga</span>
-                        <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-white mt-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-eco-sage">🏆 Apresiasi Kontribusi Warga</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-eco-cream text-[11px] font-semibold">
+                                {{ now()->locale('id')->translatedFormat('F Y') }}
+                            </span>
+                        </div>
+                        <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-white mt-1.5">
                             Top 3 Pahlawan Lingkungan Surabaya
                         </h2>
                     </div>
@@ -820,12 +849,12 @@
                                 <div class="min-w-0">
                                     <p class="font-heading font-bold text-base text-white truncate">{{ $leader->name }}</p>
                                     <span class="text-xs text-eco-sage">
-                                        {{ ($leader->points ?? 0) >= 5000 ? '⭐ Silver Tier' : '🥉 Bronze Tier' }}
+                                        {{ ($leader->total_points ?? 0) >= 5000 ? '⭐ Silver Tier' : '🥉 Bronze Tier' }}
                                     </span>
                                 </div>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="font-heading font-extrabold text-lg text-white block">{{ number_format($leader->points ?? 0) }}</span>
+                                <span class="font-heading font-extrabold text-lg text-white block">{{ number_format($leader->display_points ?? 0) }}</span>
                                 <span class="text-[11px] text-eco-cream/70">Pts</span>
                             </div>
                         </div>

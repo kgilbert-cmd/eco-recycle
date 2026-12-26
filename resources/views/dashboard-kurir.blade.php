@@ -622,9 +622,9 @@
                                                             <span class="absolute right-2 text-[10px] font-semibold text-gray-400">kg</span>
                                                         </div>
 
-                                                        <button type="submit"
-                                                                onclick="return confirm('Selesaikan penjemputan #{{ $stop->route_order }} atas nama {{ addslashes($stop->user->name ?? 'Customer') }}?')"
-                                                                class="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-xs transition whitespace-nowrap">
+                                                        <button type="button"
+                                                                onclick="openCompleteModal(this.closest('form'), '#{{ $stop->route_order }}', '{{ addslashes($stop->user->name ?? 'Customer') }}')"
+                                                                class="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-xs transition whitespace-nowrap cursor-pointer">
                                                             ✓ Selesai
                                                         </button>
                                                     </div>
@@ -961,4 +961,86 @@
         }
     });
     </script>
+    {{-- Custom Modal Konfirmasi Selesai Penjemputan --}}
+    <div id="completeModal"
+         class="fixed inset-0 z-[999] hidden items-center justify-center bg-[#1B3A26]/55 backdrop-blur-xs p-4 transition-opacity duration-200 opacity-0">
+        <div id="completeModalBox"
+             class="w-full max-w-sm rounded-3xl bg-[#F3EDE0] border border-[#8BB882]/40 p-6 shadow-2xl transform scale-90 transition-all duration-200 ease-out">
+            
+            <div class="w-12 h-12 rounded-2xl bg-[#2E5339]/10 text-[#2E5339] flex items-center justify-center text-2xl mx-auto mb-4">
+                ✓
+            </div>
+
+            <h3 class="font-heading font-extrabold text-lg text-[#2E5339] text-center">
+                Konfirmasi Selesai
+            </h3>
+            <p id="completeModalText" class="text-sm text-gray-600 text-center mt-2 leading-relaxed">
+                Selesaikan penjemputan ini?
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 mt-6">
+                <button type="button" onclick="closeCompleteModal()"
+                        class="py-2.5 px-4 rounded-xl bg-white border border-gray-200 text-gray-700 font-bold text-sm hover:bg-gray-50 transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" id="confirmCompleteBtn"
+                        class="py-2.5 px-4 rounded-xl bg-[#2E5339] text-[#F3EDE0] font-bold text-sm hover:bg-[#1B3A26] transition shadow-sm cursor-pointer">
+                    Ya, Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pendingCompleteForm = null;
+        const completeModal = document.getElementById('completeModal');
+        const completeModalBox = document.getElementById('completeModalBox');
+        const completeModalText = document.getElementById('completeModalText');
+        const confirmCompleteBtn = document.getElementById('confirmCompleteBtn');
+
+        function openCompleteModal(form, orderNum, customerName) {
+            // Cek validasi required (seperti alasan telat) sebelum buka popup
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            pendingCompleteForm = form;
+            completeModalText.innerHTML = `Selesaikan penjemputan <strong>${orderNum}</strong> atas nama <strong>${customerName}</strong>? Poin akan otomatis masuk ke akun warga.`;
+
+            completeModal.classList.remove('hidden');
+            completeModal.classList.add('flex');
+
+            requestAnimationFrame(() => {
+                completeModal.classList.remove('opacity-0');
+                completeModalBox.classList.remove('scale-90');
+                completeModalBox.classList.add('scale-100');
+            });
+        }
+
+        function closeCompleteModal() {
+            completeModal.classList.add('opacity-0');
+            completeModalBox.classList.remove('scale-100');
+            completeModalBox.classList.add('scale-90');
+
+            setTimeout(() => {
+                completeModal.classList.add('hidden');
+                completeModal.classList.remove('flex');
+                pendingCompleteForm = null;
+            }, 200);
+        }
+
+        confirmCompleteBtn.addEventListener('click', function () {
+            if (pendingCompleteForm) {
+                confirmCompleteBtn.disabled = true;
+                confirmCompleteBtn.textContent = 'Memproses...';
+                pendingCompleteForm.submit();
+            }
+        });
+
+        completeModal.addEventListener('click', function (e) {
+            if (e.target === completeModal) closeCompleteModal();
+        });
+    </script>
+
 </x-app-layout>
