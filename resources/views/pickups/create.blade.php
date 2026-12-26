@@ -87,8 +87,8 @@
                                 <span class="text-xl sm:text-2xl">{{ $hasActivePickup ? '🔒' : '🚚' }}</span>
                                 <div>
                                     <div class="font-bold text-xs sm:text-sm">Pickup (Dijemput)</div>
-                                    <div class="text-[11px] sm:text-xs {{ $hasActivePickup ? 'text-gray-400' : 'text-eco-cream/80' }}">
-                                        {{ $hasActivePickup ? 'Terkunci (Masih ada pesanan aktif)' : 'Min. 3 kg – Maks. 20 kg' }}
+                                    <div class="subtitle text-[11px] sm:text-xs {{ $hasActivePickup ? 'text-gray-400' : 'text-white/80' }}">
+                                        {{ $hasActivePickup ? 'Terkunci (Masih ada pesanan aktif)' : 'Min. 7 kg – Maks. 20 kg' }}
                                     </div>
                                 </div>
                             </button>
@@ -98,7 +98,7 @@
                                 <span class="text-xl sm:text-2xl">📍</span>
                                 <div>
                                     <div class="font-bold text-xs sm:text-sm">Drop-off (Antar Sendiri)</div>
-                                    <div class="text-[11px] sm:text-xs {{ $hasActivePickup ? 'text-eco-cream/80' : 'text-gray-500' }}">Tanpa minimal – Maks. 100 kg</div>
+                                    <div class="subtitle text-[11px] sm:text-xs {{ $hasActivePickup ? 'text-white/80' : 'text-gray-500' }}">Tanpa minimal – Maks. 100 kg</div>
                                 </div>
                             </button>
                         </div>
@@ -108,7 +108,7 @@
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                                 <div>
                                     <p class="text-xs font-bold text-eco-dark uppercase tracking-wider">🗺️ Alamat & Titik Penjemputan Surabaya</p>
-                                    <p class="text-[11px] text-gray-600">Ketik alamat pada kolom di bawah atau geser pin di peta (syarat Pickup <strong>3 – 20 kg</strong>).</p>
+                                    <p class="text-[11px] text-gray-600">Ketik alamat pada kolom di bawah atau geser pin di peta (syarat Pickup <strong>7 – 20 kg</strong>).</p>
                                 </div>
                             </div>
 
@@ -263,7 +263,7 @@
                                 2. Daftar Sampah yang Akan Disetor <span class="text-rose-500">*</span>
                             </label>
                             <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-eco-cream text-eco-dark border border-eco-sage/40 self-start">
-                                Ketentuan Berat: <span id="weight_rule_badge">{{ $hasActivePickup ? 'Bebas Minimal – Maks. 100 kg' : 'Min. 3 kg – Maks. 20 kg' }}</span>
+                                Ketentuan Berat: <span id="weight_rule_badge">{{ $hasActivePickup ? 'Bebas Minimal – Maks. 100 kg' : 'Min. 7 kg – Maks. 20 kg' }}</span>
                             </span>
                         </div>
                         <p class="text-xs text-gray-500 mb-4">Pastikan sampah kering dan terpilah. Klik tombol <strong>+ Tambah Jenis Sampah</strong> jika menyetor lebih dari satu kategori.</p>
@@ -348,13 +348,13 @@
                             </div>
                         </div>
 
-                        <!-- Peringatan Jika Berat Di Bawah Minimal Pickup (< 3 kg) -->
+                        <!-- Peringatan Jika Berat Di Bawah Minimal Pickup (< 7 kg) -->
                         <div id="minWeightWarning" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="flex items-start gap-3">
                                 <span class="text-lg">⚖️</span>
                                 <div>
-                                    <p class="font-bold">Berat belum memenuhi syarat minimal penjemputan (<span id="warning_min_kg">3</span> kg)!</p>
-                                    <p class="mt-0.5 text-amber-800">Untuk setoran di bawah 3 kg, silakan antar langsung ke <strong>Pos Drop-off Surabaya Barat</strong> atau tambah berat sampah Anda.</p>
+                                    <p class="font-bold">Berat belum memenuhi syarat minimal penjemputan (<span id="warning_min_kg">7</span> kg)!</p>
+                                    <p class="mt-0.5 text-amber-800">Untuk setoran di bawah 7 kg, silakan antar langsung ke <strong>Pos Drop-off Surabaya Barat</strong> atau tambah berat sampah Anda.</p>
                                 </div>
                             </div>
                             <button type="button" onclick="setMethod('dropoff')" class="shrink-0 px-3.5 py-2 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-xs transition shadow-sm">
@@ -715,17 +715,21 @@
             currentMethod = method;
             const btnPickup = document.getElementById('btnPickup');
             const btnDropoff = document.getElementById('btnDropoff');
+            const pickupSub = btnPickup.querySelector('.subtitle');
+            const dropoffSub = btnDropoff.querySelector('.subtitle');
             const pickupMapSection = document.getElementById('pickupMapSection');
             const dropoffBox = document.getElementById('dropoffLocationBox');
             const finalAddressInput = document.getElementById('final_address');
 
             if (method === 'pickup') {
-                currentMinWeight = 3;
+                currentMinWeight = 7;
                 currentMaxWeight = 20;
+
                 btnPickup.className = 'p-3 sm:p-4 rounded-xl border-2 border-eco-dark bg-eco-dark text-white text-left transition flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3';
-                btnPickup.querySelector('div div:last-child').className = 'text-[11px] sm:text-xs text-eco-cream/80';
+                if (pickupSub) pickupSub.className = 'subtitle text-[11px] sm:text-xs text-white/80';
+
                 btnDropoff.className = 'p-3 sm:p-4 rounded-xl border-2 border-gray-200 bg-white text-eco-dark hover:border-eco-sage text-left transition flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3';
-                btnDropoff.querySelector('div div:last-child').className = 'text-[11px] sm:text-xs text-gray-500';
+                if (dropoffSub) dropoffSub.className = 'subtitle text-[11px] sm:text-xs text-gray-500';
 
                 pickupMapSection.classList.remove('hidden');
                 dropoffBox.classList.add('hidden');
@@ -734,12 +738,13 @@
             } else {
                 currentMinWeight = 0.1;
                 currentMaxWeight = 100;
+
                 btnDropoff.className = 'p-3 sm:p-4 rounded-xl border-2 border-eco-dark bg-eco-dark text-white text-left transition flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3';
-                btnDropoff.querySelector('div div:last-child').className = 'text-[11px] sm:text-xs text-eco-cream/80';
+                if (dropoffSub) dropoffSub.className = 'subtitle text-[11px] sm:text-xs text-white/80';
 
                 if (!hasActivePickup) {
                     btnPickup.className = 'p-3 sm:p-4 rounded-xl border-2 border-gray-200 bg-white text-eco-dark hover:border-eco-sage text-left transition flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3';
-                    btnPickup.querySelector('div div:last-child').className = 'text-[11px] sm:text-xs text-gray-500';
+                    if (pickupSub) pickupSub.className = 'subtitle text-[11px] sm:text-xs text-gray-500';
                 }
 
                 pickupMapSection.classList.add('hidden');
