@@ -1,6 +1,6 @@
 <x-app-layout>
-    <div class="py-8 min-h-screen bg-eco-cream" style="background-color: #F7F5EE;">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-8 bg-eco-cream min-h-screen">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             @if(session('success'))
                 <div class="p-4 bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-2xl text-sm font-semibold">
@@ -35,9 +35,9 @@
                 <!-- Header & Search/Filter -->
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
                     <div>
-                        <h3 class="font-heading font-bold text-lg text-eco-dark">
+                        <h2 class="font-heading font-bold text-lg text-eco-dark">
                             📋 Daftar Lengkap Permintaan Customer
-                        </h3>
+                        </h2>
                         <p class="text-xs text-gray-500">
                             Pantau detail warga, kategori sampah, berat, rute kurir, dan ubah status (Admin Override).
                         </p>
@@ -53,8 +53,13 @@
                             <option value="pending">Pending / Diproses</option>
                             <option value="selesai">Selesai</option>
                         </select>
+                        @include('admin.dropoff-modal')
                     </div>
                 </div>
+
+                @php
+                    $customers = \App\Models\User::orderBy('name')->get();
+                @endphp
 
                 <!-- Navigasi 2 Tab Utama: Pickup vs Drop-off -->
                 <div class="flex flex-wrap gap-2">
@@ -94,16 +99,21 @@
                                 @php
                                     $isDone = in_array($item->status, ['selesai', 'completed']);
                                     $isDropoff = str_starts_with($item->address ?? '', '[DROP-OFF');
+                                    $isGuest = $item->notes && preg_match('/\|\s*Tamu:\s*([^|]+)/', $item->notes, $guestMatch);
+                                    $displayName = $isGuest ? trim($guestMatch[1]) : ($item->user->name ?? 'Warga');
+                                    $displaySub = $isGuest ? 'Tamu (Belum Terdaftar)' : ($item->user->email ?? '-');
                                 @endphp
+
+                                
                                 <tr class="hover:bg-eco-cream/40 transition request-row"
                                     data-status="{{ $isDone ? 'selesai' : 'pending' }}"
-                                    data-search="{{ strtolower(($item->user->name ?? '') . ' ' . $item->address . ' ' . $item->waste_type) }}">
+                                    data-search="{{ strtolower(($displayName ?? '') . ' ' . $item->address . ' ' . $item->waste_type) }}">
                                     <td class="py-3.5 px-3 whitespace-nowrap text-gray-500 font-medium">
                                         {{ $item->created_at ? $item->created_at->format('d M Y, H:i') : '-' }}
                                     </td>
                                     <td class="py-3.5 px-3">
-                                        <p class="font-bold text-eco-dark">{{ $item->user->name ?? 'Warga Surabaya' }}</p>
-                                        <p class="text-[11px] text-gray-400">{{ $item->user->email ?? '' }}</p>
+                                        <p class="font-bold text-eco-dark">{{ $displayName ?? 'Warga Surabaya' }}</p>
+                                        <p class="text-[11px] text-gray-400">{{ $displaySub }}</p>
                                     </td>
                                     <td class="py-3.5 px-3 max-w-xs">
                                         <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold mb-1 {{ $isDropoff ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
@@ -282,16 +292,19 @@
                             @forelse ($dropoffItems as $item)
                                 @php
                                     $isDone = in_array($item->status, ['selesai', 'completed']);
+                                    $isGuest = $item->notes && preg_match('/\|\s*Tamu:\s*([^|]+)/', $item->notes, $guestMatch);
+                                    $displayName = $isGuest ? trim($guestMatch[1]) : ($item->user->name ?? 'Warga Surabaya');
+                                    $displaySub = $isGuest ? 'Tamu (Belum Terdaftar)' : ($item->user->email ?? '');
                                 @endphp
                                 <tr class="hover:bg-eco-cream/40 transition request-row"
                                     data-status="{{ $isDone ? 'selesai' : 'pending' }}"
-                                    data-search="{{ strtolower(($item->user->name ?? '') . ' ' . $item->address . ' ' . $item->waste_type) }}">
+                                    data-search="{{ strtolower($displayName . ' ' . $item->address . ' ' . $item->waste_type) }}">
                                     <td class="py-3.5 px-3 whitespace-nowrap text-gray-500 font-medium">
                                         {{ $item->created_at ? $item->created_at->format('d M Y, H:i') : '-' }}
                                     </td>
                                     <td class="py-3.5 px-3">
-                                        <p class="font-bold text-eco-dark">{{ $item->user->name ?? 'Warga Surabaya' }}</p>
-                                        <p class="text-[11px] text-gray-400">{{ $item->user->email ?? '' }}</p>
+                                        <p class="font-bold text-eco-dark">{{ $displayName }}</p>
+                                        <p class="text-[11px] text-gray-400">{{ $displaySub }}</p>
                                     </td>
                                     <td class="py-3.5 px-3 max-w-xs">
                                         <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold mb-1 bg-amber-100 text-amber-800">

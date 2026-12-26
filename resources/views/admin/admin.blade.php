@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="py-8 min-h-screen bg-eco-cream" style="background-color: #F7F5EE;">
+    <div class="py-8 min-h-screen bg-eco-cream">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
             <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">

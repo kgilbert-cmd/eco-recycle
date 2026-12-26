@@ -305,6 +305,8 @@ Route::post('/gabung-kafe', function (Request $request) {
 
 // --- FITUR ADMIN ECO-RECYCLE ---
 Route::middleware('role:admin')->group(function () {
+    Route::post('/admin/pickups/dropoff', [\App\Http\Controllers\PickupController::class, 'adminStoreDropoff'])->name('admin.pickups.dropoff.store');
+
     Route::get('/admin/dashboard', function () {
         $partnerships = CafePartnership::latest()->get();
 
@@ -452,48 +454,101 @@ Route::middleware('role:admin')->group(function () {
 
         return back()->with('success', 'Status permintaan berhasil diperbarui oleh Admin!');
     })->name('admin.pickups.update-status');
+
+    // --- MANAJEMEN KURIR (ADMIN) ---
+    Route::get('/admin/kurir', function () {
+        $couriers = User::where('role', 'mitra_kurir')->latest()->get();
+        return view('admin.kurir', compact('couriers'));
+    })->name('admin.kurir');
+
+    Route::post('/admin/kurir', function (\Illuminate\Http\Request $request) {
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6',
+        ]);
+
+        User::create([
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'password' => Hash::make($request->password),
+            'role'     => 'mitra_kurir',
+        ]);
+
+        return back()->with('success', 'Kurir baru berhasil ditambahkan!');
+    })->name('admin.kurir.store');
+
+    Route::put('/admin/kurir/{id}', function (\Illuminate\Http\Request $request, $id) {
+        $courier = User::where('role', 'mitra_kurir')->findOrFail($id);
+
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|unique:users,email,' . $courier->id,
+            'password' => 'nullable|string|min:6',
+        ]);
+
+        $data = [
+            'name'  => $request->name,
+            'email' => $request->email,
+        ];
+
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
+        }
+
+        $courier->update($data);
+
+        return back()->with('success', 'Profil kurir berhasil diperbarui!');
+    })->name('admin.kurir.update');
+
+    Route::delete('/admin/kurir/{id}', function ($id) {
+        $courier = User::where('role', 'mitra_kurir')->findOrFail($id);
+        $courier->delete();
+
+        return back()->with('success', 'Kurir berhasil dihapus!');
+    })->name('admin.kurir.destroy');
+
+    // Halaman Edit Kemitraan Kafe
+    Route::get('/admin/partnerships/{partnership}/edit', function (CafePartnership $partnership) {
+        return view('admin.partnerships-edit', compact('partnership'));
+    })->middleware('auth')->name('admin.partnerships.edit');
+
+    // Simpan Perubahan Data Kemitraan Kafe (sekaligus sinkron nama & email ke tabel users)
+    Route::put('/admin/partnerships/{partnership}', function (Request $request, CafePartnership $partnership) {
+        $validated = $request->validate([
+            'cafe_name'      => 'required|string|max:120',
+            'pic_name'       => 'required|string|max:120',
+            'email'          => 'required|email|max:150|unique:cafe_partnerships,email,' . $partnership->id,
+            'whatsapp'       => 'required|string|max:25',
+            'zone'           => 'required|in:Surabaya',
+            'address'        => 'required|string|max:500',
+            'promo_proposal' => 'nullable|string|max:255',
+            'status'         => 'required|in:pending,approved,rejected',
+        ]);
+
+        $oldEmail = $partnership->email;
+        $partnership->update($validated);
+
+        User::where('email', $oldEmail)->where('role', 'mitra_kafe')->update([
+            'name'  => $validated['cafe_name'],
+            'email' => $validated['email'],
+        ]);
+
+        return redirect()->route('admin.dashboard')
+            ->with('success', "Data kafe {$partnership->cafe_name} berhasil diperbarui!");
+    })->name('admin.partnerships.update');
+
+    // Hapus Kemitraan Kafe + Akun Login mitra_kafe terkait
+    Route::delete('/admin/partnerships/{partnership}', function (CafePartnership $partnership) {
+        $cafeName = $partnership->cafe_name;
+
+        User::where('email', $partnership->email)->where('role', 'mitra_kafe')->delete();
+        $partnership->delete();
+
+        return redirect()->route('admin.dashboard')
+            ->with('success', "Kafe {$cafeName} beserta akun loginnya berhasil dihapus.");
+    })->name('admin.partnerships.destroy');
+
 });
-
-// Halaman Edit Kemitraan Kafe
-Route::get('/admin/partnerships/{partnership}/edit', function (CafePartnership $partnership) {
-    return view('admin.partnerships-edit', compact('partnership'));
-})->middleware('auth')->name('admin.partnerships.edit');
-
-// Simpan Perubahan Data Kemitraan Kafe (sekaligus sinkron nama & email ke tabel users)
-Route::put('/admin/partnerships/{partnership}', function (Request $request, CafePartnership $partnership) {
-    $validated = $request->validate([
-        'cafe_name'      => 'required|string|max:120',
-        'pic_name'       => 'required|string|max:120',
-        'email'          => 'required|email|max:150|unique:cafe_partnerships,email,' . $partnership->id,
-        'whatsapp'       => 'required|string|max:25',
-        'zone'           => 'required|in:Surabaya',
-        'address'        => 'required|string|max:500',
-        'promo_proposal' => 'nullable|string|max:255',
-        'status'         => 'required|in:pending,approved,rejected',
-    ]);
-
-    $oldEmail = $partnership->email;
-    $partnership->update($validated);
-
-    User::where('email', $oldEmail)->where('role', 'mitra_kafe')->update([
-        'name'  => $validated['cafe_name'],
-        'email' => $validated['email'],
-    ]);
-
-    return redirect()->route('admin.dashboard')
-        ->with('success', "Data kafe {$partnership->cafe_name} berhasil diperbarui!");
-})->name('admin.partnerships.update');
-
-// Hapus Kemitraan Kafe + Akun Login mitra_kafe terkait
-Route::delete('/admin/partnerships/{partnership}', function (CafePartnership $partnership) {
-    $cafeName = $partnership->cafe_name;
-
-    User::where('email', $partnership->email)->where('role', 'mitra_kafe')->delete();
-    $partnership->delete();
-
-    return redirect()->route('admin.dashboard')
-        ->with('success', "Kafe {$cafeName} beserta akun loginnya berhasil dihapus.");
-})->name('admin.partnerships.destroy');
-
 
 require __DIR__.'/auth.php';

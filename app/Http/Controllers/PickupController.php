@@ -150,4 +150,80 @@ class PickupController extends Controller
         // Sesuaikan 'admin.pickups.index' dengan nama file Blade admin kamu
         return view('admin.pickups.index', compact('dropoffs', 'allPickups', 'kurirZones'));
     }
+
+    // 7. Admin: Input Setor Sampah Drop-off Mendadak (langsung selesai & poin masuk ke customer)
+    public function adminStoreDropoff(Request $request)
+    {
+        $request->validate([
+            'customer_name'      => 'required|string|max:255',
+            'items'              => 'required|array|min:1',
+            'items.*.waste_type' => 'required|string|max:255',
+            'items.*.weight'     => 'required|numeric|min:0.1',
+            'hub_location'       => 'required|string|max:255',
+            'notes'              => 'nullable|string',
+        ]);
+
+        // Cek apakah admin memilih user terdaftar dari format "Nama (email@domain.com)"
+        $rawName = trim($request->customer_name);
+        $user = null;
+        if (preg_match('/\(([^)]+@[^)]+)\)$/', $rawName, $matches)) {
+            $user = \App\Models\User::where('email', $matches[1])->first();
+        }
+        if (!$user) {
+            $user = \App\Models\User::where('name', $rawName)->first();
+        }
+
+        // Gabungkan semua jenis sampah & total berat
+        $types = [];
+        $totalWeight = 0;
+        $totalPoints = 0;
+
+        foreach ($request->items as $item) {
+            $type = $item['waste_type'];
+            $weight = (float) $item['weight'];
+            $types[] = $type . ' (' . $weight . ' kg)';
+            $totalWeight += $weight;
+
+            $rate = 400;
+            $typeLower = strtolower($type);
+            if (str_contains($typeLower, 'logam')) {
+                $rate = 800;
+            } elseif (str_contains($typeLower, 'plastik')) {
+                $rate = 500;
+            } elseif (str_contains($typeLower, 'kaca')) {
+                $rate = 400;
+            } elseif (str_contains($typeLower, 'kertas')) {
+                $rate = 300;
+            }
+            $totalPoints += (int) round($weight * $rate);
+        }
+
+        $wasteLabel = count($types) > 1
+            ? 'Campuran (' . implode(', ', array_map(fn($i) => $i['waste_type'], $request->items)) . ')'
+            : $request->items[0]['waste_type'];
+
+        $notes = ($request->notes ? $request->notes . ' | ' : '') . 'Detail: ' . implode(', ', $types);
+        if (!$user) {
+            $notes .= ' | Tamu: ' . $rawName;
+        }
+
+        Pickup::create([
+            'user_id'          => $user ? $user->id : auth()->id(),
+            'waste_type'       => $wasteLabel,
+            'estimated_weight' => $totalWeight,
+            'address'          => '[DROP-OFF ' . strtoupper($request->hub_location) . '] Eco-Hub ' . $request->hub_location,
+            'notes'            => $notes,
+            'status'           => 'selesai',
+            'pickup_date'      => now()->toDateString(),
+            'is_recurring'     => false,
+            'skipped_dates'    => [],
+        ]);
+
+        if ($user) {
+            $user->increment('points', $totalPoints);
+            $user->increment('total_points', $totalPoints);
+        }
+
+        return back()->with('success', 'Setoran drop-off berhasil dicatat (' . $totalWeight . ' kg)!');
+    }
 }

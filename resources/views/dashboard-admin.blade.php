@@ -122,16 +122,20 @@
                 </h2>
             </div>
 
-            <div class="flex items-center gap-2.5 bg-white px-4 py-2.5 rounded-2xl border border-eco-sage/40 shadow-xs text-xs">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span class="font-bold text-eco-dark">Live Data:</span>
-                <span class="text-gray-600">{{ $allPickups->count() }} Total Transaksi Tercatat</span>
+            <div class="flex flex-wrap items-center gap-3">
+            @include('admin.dropoff-modal')
+
+                <div class="flex items-center gap-2.5 bg-white px-4 py-2.5 rounded-2xl border border-eco-sage/40 shadow-xs text-xs">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="font-bold text-eco-dark">Live Data:</span>
+                    <span class="text-gray-600">{{ $allPickups->count() }} Total Transaksi Tercatat</span>
+                </div>
             </div>
         </div>
     </x-slot>
 
-    <div class="pt-4 pb-14 bg-eco-cream min-h-screen">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-8 bg-eco-cream min-h-screen" style="background-color: #F7F5EE;">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             <!-- 1. KARTU KPI UTAMA -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -351,7 +355,7 @@
                 </div>
             </div>
 
-            
+
             <!-- 5. TABEL SELURUH PERMINTAAN CUSTOMER -->
             <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
@@ -820,7 +824,7 @@
                 iconWrap.className = 'w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center text-2xl bg-emerald-100 text-eco-dark';
                 icon.textContent = '☕';
                 title.textContent = 'Setujui Kemitraan Kafe?';
-                message.innerHTML = `Setujui pengajuan dari <strong class="text-eco-dark">${cafeName}</strong> dan buatkan akun login <strong>mitra_kafe</strong> secara otomatis?`;
+                message.innerHTML = `Setujui pengajuan dari <strong class="text-eco-dark">${cafeName}</strong> dan buatkan akun login mitra kafesecara otomatis?`;
                 submitBtn.className = 'px-5 py-2.5 rounded-xl bg-eco-dark text-white text-xs font-bold transition-all duration-200 ease-out hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-md active:translate-y-0 cursor-pointer';
                 submitBtn.textContent = 'Ya, Setujui & Buat Akun';
             } else {
