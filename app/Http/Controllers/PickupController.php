@@ -84,7 +84,7 @@ class PickupController extends Controller
         return view('kurir.pickups', compact('pickups'));
     }
 
-    // 5. Mengubah status pengajuan sampah oleh Mitra Kurir
+    // 5. Mengubah status pengajuan sampah oleh Mitra Kurir (dan Admin Override)
     public function updateStatus(Request $request, Pickup $pickup)
     {
         $request->validate([
@@ -121,5 +121,33 @@ class PickupController extends Controller
         }
 
         return redirect()->back()->with('success', 'Status pengajuan berhasil diperbarui!');
+    }
+
+    // 6. Halaman Admin: Permintaan Sampah (Pickup dibagi 5 kurir + Drop-off)
+    public function adminIndex()
+    {
+        $allRequests = Pickup::with('user')->latest()->get();
+
+        // Pisahkan Drop-off dan Pickup berdasarkan teks di 'notes' atau 'address' (karena belum ada kolom service_type)
+        $dropoffs = $allRequests->filter(function ($p) {
+            $text = strtolower(($p->notes ?? '') . ' ' . ($p->address ?? ''));
+            return str_contains($text, 'drop') || str_contains($text, 'antar sendiri') || str_contains($text, 'eco-hub');
+        })->values();
+
+        $allPickups = $allRequests->reject(function ($p) use ($dropoffs) {
+            return $dropoffs->contains('id', $p->id);
+        })->values();
+
+        // Kelompokkan Pickup ke 5 Kurir / Wilayah Surabaya
+        $kurirZones = [
+            'Surabaya Pusat'   => $allPickups->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'pusat')),
+            'Surabaya Timur'   => $allPickups->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'timur')),
+            'Surabaya Barat'   => $allPickups->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'barat')),
+            'Surabaya Selatan' => $allPickups->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'selatan')),
+            'Surabaya Utara'   => $allPickups->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'utara')),
+        ];
+
+        // Sesuaikan 'admin.pickups.index' dengan nama file Blade admin kamu
+        return view('admin.pickups.index', compact('dropoffs', 'allPickups', 'kurirZones'));
     }
 }

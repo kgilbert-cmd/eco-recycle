@@ -414,6 +414,44 @@ Route::middleware('role:admin')->group(function () {
         $partnerships = CafePartnership::latest()->get();
         return view('admin.partnerships', compact('partnerships'));
     })->name('admin.partnerships');
+
+    // Route Admin mengubah status Pickup maupun Drop-off (Override)
+    Route::patch('/admin/pickups/{pickup}/status', function (\Illuminate\Http\Request $request, \App\Models\Pickup $pickup) {
+        $request->validate([
+            'status' => 'required|in:pending,dijemput,diproses,selesai,dibatalkan',
+            'actual_weight' => 'nullable|numeric|min:0',
+        ]);
+
+        $previousStatus = strtolower($pickup->status);
+        $newStatus = $request->status;
+
+        $updateData = [
+            'status' => $newStatus,
+        ];
+
+        if ($request->filled('actual_weight')) {
+            $updateData['estimated_weight'] = $request->actual_weight;
+        }
+
+        // Jika diubah jadi selesai oleh admin
+        if ($newStatus === 'selesai' && $previousStatus !== 'selesai') {
+            $updateData['completed_at'] = now();
+
+            // Hitung & tambahkan poin ke warga (sama seperti logika kurir)
+            $weight = $request->filled('actual_weight') ? (float) $request->actual_weight : (float) $pickup->estimated_weight;
+            $type = strtolower($pickup->waste_type ?? '');
+            $rate = str_contains($type, 'kertas') ? 300 : 500; // sesuaikan tarif poin kamu
+            $earnedPoints = (int) round($weight * $rate);
+
+            if ($pickup->user) {
+                $pickup->user->increment('points', $earnedPoints);
+            }
+        }
+
+        $pickup->update($updateData);
+
+        return back()->with('success', 'Status permintaan berhasil diperbarui oleh Admin!');
+    })->name('admin.pickups.update-status');
 });
 
 // Halaman Edit Kemitraan Kafe

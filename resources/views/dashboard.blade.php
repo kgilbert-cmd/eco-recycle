@@ -51,9 +51,10 @@
         $selectedMonthName = $monthsList[$selectedMonth] ?? now()->translatedFormat('F');
 
         // Daftar tahun otomatis: dari tahun paling lama di tabel pickups s/d tahun sekarang (otomatis update saat 2027!)
-        $earliestYear = \Illuminate\Support\Facades\Schema::hasTable('pickups')
-            ? (\Illuminate\Support\Facades\DB::table('pickups')->min(\Illuminate\Support\Facades\DB::raw('YEAR(created_at)')) ?? now()->year)
-            : now()->year;
+        $earliestDate = \Illuminate\Support\Facades\Schema::hasTable('pickups')
+            ? \Illuminate\Support\Facades\DB::table('pickups')->min('created_at')
+            : null;
+        $earliestYear = $earliestDate ? \Carbon\Carbon::parse($earliestDate)->year : now()->year;
         $yearsList = range(now()->year, min((int) $earliestYear, now()->year));
 
         // Hitung poin dari pickups HANYA jika bukan bulan berjalan (untuk arsip bulan lalu / reset bulan baru)
