@@ -158,19 +158,42 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             $actualWeight = (float) ($request->input('actual_weight') ?: $pickup->estimated_weight);
 
-            $rate = 400;
-            $type = strtolower($pickup->waste_type ?? '');
-            if (str_contains($type, 'logam')) {
-                $rate = 800;
-            } elseif (str_contains($type, 'plastik')) {
-                $rate = 500;
-            } elseif (str_contains($type, 'kaca')) {
-                $rate = 400;
-            } elseif (str_contains($type, 'kertas')) {
-                $rate = 300;
+            $earnedPoints = 0;
+            $notes = $pickup->notes ?? '';
+
+            // Hitung satu per satu dari [Rincian: Plastik: 2 kg | Kertas: 5 kg | Kaca: 5 kg | Logam: 5 kg]
+            if (preg_match('/\[Rincian:\s*([^\]]+)\]/i', $notes, $rincianMatch)) {
+                $items = explode('|', $rincianMatch[1]);
+                foreach ($items as $item) {
+                    if (preg_match('/(plastik|kertas|kardus|kaca|botol|logam|kaleng)\s*:\s*([\d.,]+)/i', trim($item), $m)) {
+                        $jenis = strtolower($m[1]);
+                        $berat = (float) str_replace(',', '.', $m[2]);
+
+                        $tarif = match (true) {
+                            str_contains($jenis, 'logam'), str_contains($jenis, 'kaleng') => 800,
+                            str_contains($jenis, 'plastik') => 500,
+                            str_contains($jenis, 'kaca'), str_contains($jenis, 'botol') => 400,
+                            str_contains($jenis, 'kertas'), str_contains($jenis, 'kardus') => 300,
+                            default => 400,
+                        };
+
+                        $earnedPoints += (int) round($berat * $tarif);
+                    }
+                }
             }
 
-            $earnedPoints = (int) round($actualWeight * $rate);
+            // Fallback jika pesanan lama tidak punya [Rincian: ...] (hanya 1 jenis sampah)
+            if ($earnedPoints === 0) {
+                $type = strtolower($pickup->waste_type ?? '');
+                $rate = match (true) {
+                    str_contains($type, 'logam'), str_contains($type, 'kaleng') => 800,
+                    str_contains($type, 'plastik') => 500,
+                    str_contains($type, 'kaca'), str_contains($type, 'botol') => 400,
+                    str_contains($type, 'kertas'), str_contains($type, 'kardus') => 300,
+                    default => 400,
+                };
+                $earnedPoints = (int) round($actualWeight * $rate);
+            }
 
             $pickup->update([
                 'status'                 => 'selesai',
