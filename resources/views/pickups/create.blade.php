@@ -14,22 +14,38 @@
         $hasActivePickup = !is_null($activePickup);
     @endphp
 
-    <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h2 class="font-heading font-bold text-2xl text-eco-dark leading-tight">
-                    Form Pengajuan Setor Sampah
-                </h2>
-                <p class="text-sm text-gray-600">Penjemputan wilayah Surabaya & Drop-off Surabaya Barat terintegrasi TPA Benowo.</p>
-            </div>
-            <a href="{{ route('pickups.index') }}" class="text-sm font-semibold text-eco-dark hover:underline">
-                &larr; Lihat Riwayat Setoran
-            </a>
-        </div>
-    </x-slot>
-
-    <div class="pt-2 pb-12 bg-eco-cream">
+    <div class="pt-8 pb-12 bg-eco-cream min-h-screen">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+
+            <!-- Baris Navigasi Atas: Sejajar dengan lebar form -->
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <a href="{{ route('dashboard') }}"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-eco-dark text-xs font-bold transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Kembali ke Dashboard
+                </a>
+
+                <a href="{{ route('pickups.index') }}"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-eco-dark hover:text-eco-cream border border-stone-200 text-eco-dark text-xs font-bold transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Riwayat Setoran
+                </a>
+            </div>
+
+            <!-- Banner Judul Halaman -->
+            <div class="mb-5 p-6 sm:p-7 rounded-3xl bg-[#2E5339] text-[#F3EDE0] border border-[#2E5339]">
+                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight">
+                    Form Pengajuan Setor Sampah
+                </h1>
+                <p class="text-xs sm:text-sm text-[#F3EDE0]/80 mt-1.5">
+                    Penjemputan wilayah Surabaya &amp; Drop-off Surabaya Barat terintegrasi TPA Benowo.
+                </p>
+            </div>
+
 
             @if ($errors->any())
                 <div class="mb-4 p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-sm">
@@ -405,7 +421,7 @@
         const dropoffSurabayaBaratAddress = '[DROP-OFF SURABAYA BARAT] Eco-Hub Surabaya Barat — Jl. Raya Lontar No. 128, Kec. Sambikerep, Surabaya Barat (Akses TPA Benowo)';
 
         let currentMethod = hasActivePickup ? 'dropoff' : 'pickup';
-        let currentMinWeight = hasActivePickup ? 0.1 : 3;
+        let currentMinWeight = hasActivePickup ? 0.1 : 7;
         let currentMaxWeight = hasActivePickup ? 100 : 20;
 
         let selectedLat = -7.275713;

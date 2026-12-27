@@ -1,17 +1,39 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-heading font-bold text-2xl text-eco-dark leading-tight">
-                {{ __('Katalog Voucher & Reward') }}
-            </h2>
-            <div class="bg-eco-dark text-eco-cream px-4 py-1.5 rounded-full font-bold text-sm shadow-sm">
-                Saldo Poin: {{ auth()->user()->points ?? 0 }} Pts
-            </div>
-        </div>
-    </x-slot>
+    <div class="pt-8 pb-12 bg-eco-cream min-h-screen">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
-    <div class="py-10 bg-eco-cream min-h-screen">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
+            <!-- Baris Navigasi Atas -->
+            <div class="flex items-center justify-between">
+                <a href="{{ route('dashboard') }}"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-eco-dark text-xs font-bold transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Kembali ke Dashboard
+                </a>
+            </div>
+
+            <!-- Banner Judul & Saldo Poin -->
+            <div class="p-6 sm:p-7 rounded-3xl bg-[#2E5339] text-[#F3EDE0] border border-[#2E5339] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight">
+                        Katalog Voucher &amp; Reward
+                    </h1>
+                    <p class="text-xs sm:text-sm text-[#F3EDE0]/80 mt-1">
+                        Tukarkan poin hasil setoran sampahmu dengan promo menarik dari mitra kafe Eco-Recycle.
+                    </p>
+                </div>
+
+                <div class="shrink-0 bg-white/10 border border-white/20 px-5 py-3 rounded-2xl text-left sm:text-right">
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-eco-sage">
+                        Saldo Poin Anda
+                    </span>
+                    <span class="font-heading font-extrabold text-2xl text-[#F3EDE0]">
+                        {{ number_format(auth()->user()->points ?? 0, 0, ',', '.') }} <span class="text-sm font-semibold text-eco-sage">Pts</span>
+                    </span>
+                </div>
+            </div>
+
             @if(session('success'))
                 <div class="p-4 bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-xl text-sm">
                     {{ session('success') }}
@@ -33,7 +55,7 @@
                     <form method="GET" action="{{ route('vouchers.index') }}" class="flex items-center gap-2">
                         <label for="cafe_id" class="text-xs font-medium text-stone-500">Filter Kafe:</label>
                         <select name="cafe_id" id="cafe_id" onchange="this.form.submit()"
-                                class="text-xs font-medium rounded-xl border border-stone-200 bg-eco-cream/40 px-3 py-2 text-eco-dark focus:outline-none focus:ring-2 focus:ring-eco-sage focus:border-eco-dark cursor-pointer">
+                            class="text-xs font-medium rounded-xl border border-stone-200 bg-eco-cream/40 pl-3.5 pr-9 py-2 text-eco-dark focus:outline-none focus:ring-2 focus:ring-eco-sage focus:border-eco-dark cursor-pointer">
                             <option value="">Semua Kafe</option>
                             @foreach($cafes as $cafe)
                                 <option value="{{ $cafe->id }}" {{ request('cafe_id') == $cafe->id ? 'selected' : '' }}>

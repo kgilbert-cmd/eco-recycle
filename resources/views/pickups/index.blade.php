@@ -10,7 +10,7 @@
                 </p>
             </div>
             <a href="{{ route('pickups.create') }}"
-               class="bg-eco-dark hover:bg-emerald-900 text-eco-cream px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition">
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-eco-dark hover:bg-eco-sage hover:text-eco-dark text-eco-cream text-xs font-bold transition duration-200">
                 + Ajukan Setoran
             </a>
         </div>
