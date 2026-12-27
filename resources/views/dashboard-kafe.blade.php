@@ -122,7 +122,7 @@
             </div>
 
             <!-- 2. FORM VERIFIKASI VOUCHER + SOP WAJIB BAWA TUMBLER -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
                 <!-- Kolom Kiri (7 Kolom): Verifikasi Kode Kasir -->
                 <div class="lg:col-span-7 bg-white overflow-hidden shadow-xs rounded-3xl border border-eco-sage/35 p-6 sm:p-8 space-y-5">
@@ -167,94 +167,75 @@
                     </form>
                 </div>
 
-                <!-- Kolom Kanan (5 Kolom): Daftar Voucher Aktif + QR Bawa Tumbler -->
-                <div class="lg:col-span-5 space-y-6">
-                    <!-- Kartu Voucher Aktif Siap Klaim -->
-                    <div class="bg-white shadow-xs rounded-3xl border border-eco-sage/35 p-6 space-y-4">
-                        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                            <div>
-                                <h4 class="font-heading font-bold text-base text-eco-dark">
-                                    🎟️ Voucher Aktif Siap Klaim
-                                </h4>
-                                <p class="text-[11px] text-gray-500">
-                                    Klik kode untuk mengisi otomatis ke kolom verifikasi.
-                                </p>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs">
-                                {{ $activeVouchers->count() }} Aktif
-                            </span>
-                        </div>
-
-                        @if($activeVouchers->isEmpty())
-                            <div class="py-8 px-4 text-center bg-eco-cream/40 rounded-2xl border border-dashed border-eco-sage/50">
-                                <span class="text-3xl block mb-1">🥤</span>
-                                <p class="text-xs font-bold text-eco-dark">Belum ada voucher aktif menunggu klaim</p>
-                                <p class="text-[11px] text-gray-500 mt-1">
-                                    Saat warga menukar poin di menu Katalog Voucher, kodenya akan muncul di sini.
-                                </p>
-                            </div>
-                        @else
-                            <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                                @foreach($activeVouchers as $av)
-                                    @php
-                                        $code = $av->redemption_code ?? $av->code ?? '-';
-                                        $customerName = $av->user->name ?? $av->user_name ?? 'Warga Surabaya';
-                                        $promoTitle = $av->voucher->title ?? $av->voucher_title ?? 'Voucher Diskon Eco-Cup';
-                                    @endphp
-                                    <div class="p-3.5 rounded-2xl bg-eco-cream/55 border border-eco-sage/35 flex items-center justify-between gap-2">
-                                        <div class="min-w-0">
-                                            <p class="font-bold text-xs text-eco-dark truncate">{{ $customerName }}</p>
-                                            <p class="text-[11px] text-gray-600 truncate">{{ $promoTitle }}</p>
-                                            <span class="inline-block mt-1 font-mono font-extrabold text-xs text-emerald-800 bg-white px-2 py-0.5 rounded-md border border-eco-sage/40">
-                                                {{ $code }}
-                                            </span>
-                                        </div>
-                                        <button type="button"
-                                                onclick="document.getElementById('redemption_code').value = '{{ $code }}'; document.getElementById('redemption_code').focus();"
-                                                class="px-3 py-1.5 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold text-[11px] shrink-0 transition cursor-pointer">
-                                            Pilih &rarr;
-                                        </button>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endif
-                    </div>
-
-                    <!-- Kartu QR Code Bawa Tumbler -->
-                    <div class="bg-white shadow-xs rounded-3xl border border-eco-sage/35 p-5 flex flex-col justify-between gap-4">
-                        <div class="flex items-start gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-eco-cream text-eco-dark flex items-center justify-center shrink-0">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <!-- Kolom Kanan (5 Kolom): QR Bawa Tumbler Sendiri (Full Height) -->
+                <div class="lg:col-span-5 bg-white shadow-xs rounded-3xl border border-eco-sage/35 p-6 sm:p-8 flex flex-col justify-between gap-5 h-full">
+                    <div class="space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-eco-cream text-eco-dark flex items-center justify-center shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 12a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm12-12a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zm-1 11h2m0 0v2m0-2h2m-4 4h2m2 0h2m-2-2v2" />
                                 </svg>
                             </div>
-                            <div class="min-w-0">
-                                <h4 class="font-heading font-bold text-sm text-eco-dark">QR Bawa Tumbler Sendiri</h4>
-                                <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">
-                                    Promo aktif saat ini:
-                                    <span class="font-bold text-emerald-800">
-                                        {{ auth()->user()->tumbler_promo_title ?? 'Belum diatur' }}
-                                    </span>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wider">
+                                Berlaku 60 Detik
+                            </span>
+                        </div>
+
+                        <div>
+                            <h3 class="font-heading font-extrabold text-2xl text-eco-dark">
+                                QR Bawa Tumbler Sendiri
+                            </h3>
+                            <p class="text-sm text-gray-600 mt-1 leading-relaxed">
+                                Untuk pelanggan yang langsung membawa tumbler pribadi tanpa menukar poin terlebih dahulu.
+                            </p>
+                        </div>
+
+                        <!-- Kotak Info Promo Aktif -->
+                        <div class="rounded-2xl bg-eco-cream/60 border border-eco-sage/40 p-4 flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                                    Promo Aktif Saat Ini
+                                </p>
+                                <p class="text-lg font-extrabold text-eco-dark mt-0.5">
+                                    {{ auth()->user()->tumbler_promo_title ?: 'Belum diatur' }}
                                 </p>
                             </div>
+                            <span class="w-2.5 h-2.5 rounded-full {{ auth()->user()->tumbler_promo_title ? 'bg-emerald-500' : 'bg-amber-400' }} shrink-0"></span>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <button type="button"
-                                    onclick="aturPromoQr()"
-                                    class="py-2.5 px-3 rounded-xl bg-eco-cream hover:bg-eco-sage/30 border border-eco-sage/60 text-eco-dark text-xs font-bold transition cursor-pointer">
-                                Atur Promo
-                            </button>
-
-                            <button type="button"
-                                    onclick="tampilkanQrKafe()"
-                                    class="py-2.5 px-3 rounded-xl bg-eco-dark hover:bg-emerald-900 text-eco-cream text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                                </svg>
-                                Tampilkan QR
-                            </button>
+                        <!-- Panduan Singkat Kasir (mengisi ruang kosong agar sejajar dengan kotak kuning di kiri) -->
+                        <div class="rounded-2xl bg-stone-50 border border-stone-200/80 p-4 space-y-2 text-xs text-stone-600">
+                            <p class="font-bold text-eco-dark text-[11px] uppercase tracking-wider">Alur Cepat Kasir</p>
+                            <div class="flex items-start gap-2">
+                                <span class="font-bold text-eco-dark">1.</span>
+                                <span>Pastikan pelanggan membawa tumbler pribadi.</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="font-bold text-eco-dark">2.</span>
+                                <span>Klik <strong>Tampilkan QR</strong> agar pelanggan bisa memindai.</span>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="font-bold text-eco-dark">3.</span>
+                                <span>QR otomatis berubah setelah 60 detik (1x scan).</span>
+                            </div>
                         </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <button type="button"
+                                onclick="aturPromoQr()"
+                                class="py-3.5 px-4 rounded-2xl bg-eco-cream hover:bg-eco-sage/30 border border-eco-sage/60 text-eco-dark text-sm font-bold transition cursor-pointer">
+                            Atur Promo
+                        </button>
+
+                        <button type="button"
+                                onclick="tampilkanQrKafe()"
+                                class="py-3.5 px-4 rounded-2xl bg-eco-dark hover:bg-emerald-900 text-eco-cream text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                            </svg>
+                            Tampilkan QR
+                        </button>
                     </div>
                 </div>
             </div>

@@ -139,12 +139,20 @@ class VoucherController extends Controller
             'redemption_code' => 'required|string',
         ]);
 
-        $redemption = VoucherRedemption::where('redemption_code', strtoupper($request->redemption_code))
+        $code = strtoupper(trim($request->redemption_code));
+
+        $redemption = VoucherRedemption::with('voucher')
+            ->where('redemption_code', $code)
             ->where('status', 'aktif')
             ->first();
 
         if (!$redemption) {
             return redirect()->back()->with('error', 'Kode voucher tidak valid atau sudah digunakan!');
+        }
+
+        // Cek kepemilikan kafe: hanya kafe pembuat voucher yang boleh redeem
+        if (!$redemption->voucher || (int) $redemption->voucher->cafe_id !== (int) Auth::id()) {
+            return redirect()->back()->with('error', 'Voucher ini bukan milik kafe Anda dan tidak dapat diklaim di sini.');
         }
 
         $redemption->update([
