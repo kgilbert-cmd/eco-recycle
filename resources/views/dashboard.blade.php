@@ -27,7 +27,7 @@
             </a>
         </div>
     </div>
-</x-slot>
+    </x-slot>
 
     @php
         $user = auth()->user();
@@ -110,12 +110,12 @@
         $pointsToOvertake = $aboveUser ? max(1, ($aboveUser->monthly_points - $myMonthlyPoints) + 10) : 0;
     @endphp
 
-    <div class="py-10 bg-eco-cream min-h-screen">
+    <div class="py-10 bg-[#FAF9F6] min-h-screen" style="background-color: #F7F5EE;">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-10">
-            
             <!-- 1. HERO HEADER -->
             <div id="dashboard" class="relative bg-eco-dark text-white rounded-3xl overflow-hidden shadow-lg border border-eco-sage/20">
                 <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[380px]">
+                    
                     
                     <!-- Sisi Kiri: Informasi Poin, Tier & Tombol Aksi -->
                     <div class="lg:col-span-6 p-8 md:p-10 flex flex-col justify-between relative z-10 bg-eco-dark">
@@ -161,7 +161,7 @@
 
                     <!-- Sisi Kanan: Foto Sampah TPA -->
                     <div class="lg:col-span-6 relative min-h-[240px] lg:min-h-full">
-                        <img src="{{ asset('images/truck-gemini.jpg') }}" alt="Kondisi Sampah TPA" class="absolute inset-0 w-full h-full object-cover object-right">
+                        <img src="{{ asset('images/dashboard warga.jpeg') }}" alt="Kondisi Sampah TPA" class="absolute inset-0 w-full h-full object-cover object-right">
                         <div class="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-eco-dark via-transparent via-10% to-transparent to-40%"></div>
                     </div>
 
@@ -170,56 +170,99 @@
 
             <!-- 2. MENU UTAMA 3R -->
             <div id="aksi" class="scroll-mt-24">
-                <h3 class="font-heading font-bold text-lg text-eco-dark mb-4 px-1">Pilih Aksi Ramah Lingkungan</h3>
+                <!-- Header Section: Pilih Aksi Ramah Lingkungan -->
+                <div class="mb-5 px-1">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h3 class="font-heading font-bold text-2xl text-eco-dark tracking-tight">
+                            Pilih Aksi Ramah Lingkungan
+                        </h3>
+                        <span class="inline-flex items-center gap-1 bg-eco-cream border border-eco-sage/40 text-eco-dark text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full">
+                            <span>🌱</span> Aksi Warga
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-1">
+                        Pilih kontribusi hijau Anda hari ini untuk Surabaya yang lebih bersih
+                    </p>
+                </div>
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
                     <!-- Card 1: Setor Sampah -->
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between hover:shadow-md transition">
-                        <div>
-                            <div class="w-12 h-12 bg-eco-cream rounded-xl flex items-center justify-center text-eco-dark font-bold text-2xl mb-4">
-                                ♻️
+                    <div class="bg-white rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between overflow-hidden hover:shadow-md transition">
+                        <!-- Bungkus padding di sini -->
+                        <div class="p-3 pb-0">
+                            <div class="relative w-full bg-eco-cream/40 overflow-hidden rounded-xl" style="height: 200px;">
+                                <img src="{{ asset('images/1.jpg') }}"
+                                    alt="Penjemputan Sampah Eco-Recycle Surabaya"
+                                    class="w-full h-full object-cover object-top opacity-95 hover:opacity-100 transition">
+                                <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent"></div>
                             </div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-eco-sage">Recycle</span>
-                            <h4 class="font-heading font-semibold text-xl text-eco-dark mt-1 mb-2">Penjemputan Sampah</h4>
-                            <p class="text-sm text-gray-600 leading-relaxed">
-                                Pilah sampah anorganik Anda. Pilih antar ke Eco-Hub Surabaya Barat (Drop-off) atau dijemput kurir keliling Surabaya (Pickup).
-                            </p>
                         </div>
-                        <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between gap-2">
-                            <a href="{{ route('pickups.create') }}" class="flex-1 text-center bg-eco-dark hover:bg-eco-dark/90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition">
-                                + Setor Sekarang
-                            </a>
-                            <a href="{{ route('pickups.index') }}" class="text-center bg-eco-cream hover:bg-eco-sage/30 text-eco-dark font-semibold py-2.5 px-3 rounded-xl text-sm transition" title="Riwayat Setoran">
-                                Riwayat
-                            </a>
+
+                        <!-- Isi Kartu -->
+                        <div class="p-6 flex flex-col justify-between flex-1">
+                            <div>
+                                <div class="flex items-center gap-2 mb-2">
+                                    <div class="w-8 h-8 bg-eco-cream rounded-lg flex items-center justify-center text-eco-dark font-bold text-base">
+                                        ♻️
+                                    </div>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-eco-sage">Recycle</span>
+                                </div>
+                                <h4 class="font-heading font-semibold text-xl text-eco-dark mb-2">Penjemputan Sampah</h4>
+                                <p class="text-sm text-gray-600 leading-relaxed">
+                                    Pilah sampah anorganik Anda. Pilih antar ke Eco-Hub Surabaya Barat (Drop-off) atau dijemput kurir keliling Surabaya (Pickup).
+                                </p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between gap-2">
+                                <a href="{{ route('pickups.create') }}" class="flex-1 text-center bg-eco-dark hover:bg-eco-dark/90 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition">
+                                    + Setor Sekarang
+                                </a>
+                                <a href="{{ route('pickups.index') }}" class="text-center bg-eco-cream hover:bg-eco-sage/30 text-eco-dark font-semibold py-2.5 px-3 rounded-xl text-sm transition" title="Riwayat Setoran">
+                                    Riwayat
+                                </a>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Card 2: Eco-Cup & Reward -->
-                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between hover:shadow-md transition">
-                        <div>
-                            <div class="w-12 h-12 bg-eco-cream rounded-xl flex items-center justify-center text-eco-dark font-bold text-2xl mb-4">
-                                ☕
+                    <div class="bg-white rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between overflow-hidden hover:shadow-md transition">
+                        <!-- Bungkus padding di sini -->
+                        <div class="p-3 pb-0">
+                            <div class="relative w-full bg-eco-cream/40 overflow-hidden rounded-xl" style="height: 200px;">
+                                <img src="{{ asset('images/2.jpg') }}"
+                                    alt="Eco-Cup & Reward Eco-Recycle Surabaya"
+                                    class="w-full h-full object-cover object-top opacity-95 hover:opacity-100 transition">
+                                <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent"></div>
                             </div>
-                            <span class="text-xs font-bold uppercase tracking-wider text-eco-sage">Reduce</span>
-                            <h4 class="font-heading font-semibold text-xl text-eco-dark mt-1 mb-2">Eco-Cup & Reward</h4>
-                            <p class="text-sm text-gray-600 leading-relaxed">
-                                Bawa tumbler sendiri saat jajan di kafe mitra atau tukarkan poin setoran sampah dengan voucher potongan harga minuman.
-                            </p>
                         </div>
-                        <div class="mt-6 pt-4 border-t border-gray-100 grid grid-cols-2 gap-2.5">
-                            <a href="{{ route('vouchers.index') }}" class="text-center bg-eco-dark hover:bg-eco-dark/90 text-white font-semibold py-2.5 px-3 rounded-xl text-sm transition flex items-center justify-center">
-                                Katalog Voucher
-                            </a>
-                            <button type="button" onclick="bukaScannerQr()" class="bg-eco-cream hover:bg-eco-sage/30 text-eco-dark font-semibold py-2.5 px-3 rounded-xl text-sm transition flex items-center justify-center gap-1.5 cursor-pointer" title="Scan QR Tumbler">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
-                                </svg>
-                                Scan QR
-                            </button>
+
+                        <!-- Isi Kartu -->
+                        <div class="p-6 flex flex-col justify-between flex-1">
+                            <div>
+                                <div class="flex items-center gap-2 mb-2">
+                                    <div class="w-8 h-8 bg-eco-cream rounded-lg flex items-center justify-center text-eco-dark font-bold text-base">
+                                        ☕
+                                    </div>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-eco-sage">Reduce</span>
+                                </div>
+                                <h4 class="font-heading font-semibold text-xl text-eco-dark mb-2">Eco-Cup & Reward</h4>
+                                <p class="text-sm text-gray-600 leading-relaxed">
+                                    Bawa tumbler sendiri saat jajan di kafe mitra atau tukarkan poin setoran sampah dengan voucher potongan harga minuman.
+                                </p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-gray-100 grid grid-cols-2 gap-2.5">
+                                <a href="{{ route('vouchers.index') }}" class="text-center bg-eco-dark hover:bg-eco-dark/90 text-white font-semibold py-2.5 px-3 rounded-xl text-sm transition flex items-center justify-center">
+                                    Katalog Voucher
+                                </a>
+                                <button type="button" onclick="bukaScannerQr()" class="bg-eco-cream hover:bg-eco-sage/30 text-eco-dark font-semibold py-2.5 px-3 rounded-xl text-sm transition flex items-center justify-center gap-1.5 cursor-pointer" title="Scan QR Tumbler">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
+                                    </svg>
+                                    Scan QR
+                                </button>
+                            </div>
                         </div>
                     </div>
-
                 </div>
             </div>
 

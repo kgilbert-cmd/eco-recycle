@@ -252,24 +252,7 @@
                 </div>
             </div>
 
-            <!-- 3. GRAFIK SEBARAN 5 ZONA SURABAYA -->
-            <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                    <div>
-                        <h3 class="font-heading font-bold text-lg text-eco-dark">
-                            🗺️ Distribusi Permintaan per Wilayah Surabaya
-                        </h3>
-                        <p class="text-xs text-gray-500">
-                            Pemantauan beban penjemputan di 5 zona operasional kurir Surabaya.
-                        </p>
-                    </div>
-                </div>
-                <div class="h-52 w-full">
-                    <canvas id="zoneChart"></canvas>
-                </div>
-            </div>
-
-            <!-- 4. PETA LOKASI TERAKHIR PENJEMPUTAN KURIR (LEAFLET.JS) -->
+            <!-- BARIS 2: PETA LOKASI TERAKHIR PENJEMPUTAN KURIR (FULL WIDTH) -->
             <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
@@ -277,7 +260,7 @@
                             📍 Lokasi Terakhir Penjemputan Kurir
                         </h3>
                         <p class="text-xs text-gray-500">
-                            Pilih kurir di bawah untuk fokus ke titik koordinat terakhir armada tersebut.
+                            Pilih kurir di bawah untuk fokus ke titik koordinat terakhir armada.
                         </p>
                     </div>
                     <span class="px-3 py-1 rounded-full bg-eco-cream text-eco-dark text-xs font-bold self-start sm:self-auto">
@@ -285,17 +268,17 @@
                     </span>
                 </div>
 
-                <!-- Pilihan Filter Kurir (A, B, C, D, E) -->
+                <!-- Pilihan Filter Kurir -->
                 <div class="flex flex-wrap items-center gap-2" id="courierFilterButtons">
                     <button type="button"
                             data-zone="all"
-                            class="courier-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-eco-dark text-white shadow-xs">
+                            class="courier-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer bg-eco-dark text-white shadow-xs">
                         🗺️ Semua Armada
                     </button>
                     @foreach ($courierLocations as $courier)
                         <button type="button"
                                 data-zone="{{ $courier['zone'] }}"
-                                class="courier-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-eco-cream/70 text-eco-dark hover:bg-eco-sage/40 border border-eco-sage/30">
+                                class="courier-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer bg-eco-cream/70 text-eco-dark hover:bg-eco-sage/40 border border-eco-sage/30">
                             🚚 {{ $courier['name'] }}
                         </button>
                     @endforeach
@@ -304,57 +287,70 @@
                 <div id="admin-courier-map" class="w-full h-96 rounded-2xl z-0 border border-gray-200"></div>
             </div>
 
-            <!-- Log Keterlambatan Konfirmasi Kurir -->
-            <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">
-                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
-                    <div>
-                        <h3 class="font-heading font-bold text-lg text-eco-dark">
-                            ⚠️ Log Keterlambatan Konfirmasi Kurir
-                        </h3>
-                        <p class="text-xs text-gray-500">
-                            Daftar penjemputan yang diselesaikan melewati tanggal jadwal beserta alasan kurir.
-                        </p>
+            <!-- BARIS 1: GRID 2 KOLOM (DISTRIBUSI WILAYAH & LOG KETERLAMBATAN) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+                <!-- KIRI: Distribusi Permintaan per Wilayah Surabaya (7/12) -->
+                <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-heading font-bold text-lg text-eco-dark">
+                                🗺️ Distribusi Permintaan per Wilayah Surabaya
+                            </h3>
+                            <p class="text-xs text-gray-500">
+                                Pemantauan beban penjemputan di 5 zona operasional kurir Surabaya.
+                            </p>
+                        </div>
                     </div>
-                    <span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-extrabold">
-                        {{ $lateLogs->count() }} Kasus
-                    </span>
+                    <div class="h-64 w-full flex-1">
+                        <canvas id="zoneChart"></canvas>
+                    </div>
                 </div>
 
-                <div class="overflow-x-auto rounded-xl border border-gray-100" style="max-height: 360px; overflow-y: auto;">
-                    <table class="w-full text-left border-collapse">
-                        <thead class="bg-white shadow-sm" style="position: sticky; top: 0; z-index: 10;">
-                            <tr class="border-b border-gray-200 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
-                                <th class="py-3 px-4">Waktu Selesai</th>
-                                <th class="py-3 px-4">Customer & Lokasi</th>
-                                <th class="py-3 px-4">Alasan Keterlambatan</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100 text-xs">
+                <!-- KANAN: Log Keterlambatan Konfirmasi Kurir (5/12) -->
+                <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs flex flex-col space-y-4">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                        <div>
+                            <h3 class="font-heading font-bold text-lg text-eco-dark">
+                                ⚠️ Log Keterlambatan Kurir
+                            </h3>
+                            <p class="text-xs text-gray-500">
+                                Konfirmasi pickup melewati tanggal jadwal.
+                            </p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-extrabold whitespace-nowrap">
+                            {{ $lateLogs->count() }} Kasus
+                        </span>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto rounded-xl border border-gray-100 pr-1" style="max-height: 280px;">
+                        <div class="divide-y divide-gray-100 text-xs">
                             @forelse ($lateLogs as $log)
-                                <tr class="hover:bg-eco-cream/40 transition">
-                                    <td class="py-3 px-4 whitespace-nowrap text-gray-500">
-                                        {{ $log->completed_at ? \Carbon\Carbon::parse($log->completed_at)->format('d M Y, H:i') : '-' }}
-                                    </td>
-                                    <td class="py-3 px-4">
-                                        <p class="font-bold text-eco-dark">{{ $log->user->name ?? 'Warga Surabaya' }}</p>
-                                        <p class="text-[11px] text-gray-500 line-clamp-1">{{ $log->address }}</p>
-                                    </td>
-                                    <td class="py-3 px-4 text-red-700 font-semibold">
+                                <div class="p-3.5 hover:bg-eco-cream/40 transition space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="font-bold text-eco-dark truncate">
+                                            {{ $log->user->name ?? 'Warga Surabaya' }}
+                                        </p>
+                                        <span class="text-[10px] text-gray-400 whitespace-nowrap">
+                                            {{ $log->completed_at ? \Carbon\Carbon::parse($log->completed_at)->format('d M, H:i') : '-' }}
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] text-gray-500 line-clamp-1">
+                                        {{ $log->address }}
+                                    </p>
+                                    <p class="text-[11px] text-red-700 font-semibold bg-red-50/80 px-2.5 py-1.5 rounded-lg border border-red-100">
                                         {{ $log->late_completion_reason }}
-                                    </td>
-                                </tr>
+                                    </p>
+                                </div>
                             @empty
-                                <tr>
-                                    <td colspan="3" class="py-8 text-center text-gray-400">
-                                        Belum ada kurir yang terlambat menyelesaikan tugas.
-                                    </td>
-                                </tr>
+                                <div class="py-12 px-4 text-center text-gray-400">
+                                    Belum ada kurir yang terlambat menyelesaikan tugas.
+                                </div>
                             @endforelse
-                        </tbody>
-                    </table>
+                        </div>
+                    </div>
                 </div>
             </div>
-
 
             <!-- 5. TABEL SELURUH PERMINTAAN CUSTOMER -->
             <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs space-y-4">

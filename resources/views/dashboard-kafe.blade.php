@@ -51,27 +51,27 @@
 
     <x-slot name="header">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-eco-dark rounded-3xl p-6 sm:p-7 shadow-sm">
                 <div>
                     <div class="flex items-center gap-2 mb-1.5">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-eco-dark text-eco-cream text-[10px] font-extrabold tracking-wider uppercase">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-eco-sage/20 text-eco-sage border border-eco-sage/30 text-[10px] font-extrabold tracking-wider uppercase">
                             ☕ Mitra Kafe Eco-Cup
                         </span>
-                        <span class="text-xs text-gray-500 font-medium">Program Bring Your Own Tumbler (BYOT)</span>
+                        <span class="text-xs text-eco-cream/75 font-medium">Program Bring Your Own Tumbler (BYOT)</span>
                     </div>
-                    <h2 class="font-heading font-extrabold text-3xl text-eco-dark leading-tight">
+                    <h2 class="font-heading font-extrabold text-3xl text-eco-cream leading-tight">
                         {{ Auth::user()->name }}
                     </h2>
                 </div>
 
-                <!-- Badge Dampak Zero-Waste -->
-                <div class="inline-flex items-center gap-3 bg-white border border-eco-sage/35 rounded-2xl px-4 py-3 shadow-xs">
-                    <div class="w-9 h-9 rounded-xl bg-rose-50 flex items-center justify-center text-lg">
+                <!-- Badge Dampak Zero-Waste (Glass Dark) -->
+                <div class="inline-flex items-center gap-3 bg-white/10 border border-white/15 backdrop-blur-xs rounded-2xl px-4 py-3">
+                    <div class="w-9 h-9 rounded-xl bg-eco-sage/20 flex items-center justify-center text-lg">
                         🥤
                     </div>
                     <div>
-                        <p class="text-[11px] font-semibold text-gray-500">Dampak Zero-Waste Kafe</p>
-                        <p class="text-sm font-extrabold text-eco-dark">
+                        <p class="text-[11px] font-semibold text-eco-sage">Dampak Zero-Waste Kafe</p>
+                        <p class="text-sm font-extrabold text-eco-cream">
                             {{ $totalCups ?? 0 }} Cup Plastik Sekali Pakai Dicegah
                         </p>
                     </div>
@@ -402,9 +402,10 @@
                     </table>
                 </div>
             </div>
-
         </div>
     </div>
+
+    
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
