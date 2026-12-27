@@ -113,7 +113,7 @@
     <div class="py-10 bg-[#FAF9F6] min-h-screen" style="background-color: #F7F5EE;">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-10">
             <!-- 1. HERO HEADER -->
-            <div id="dashboard" class="relative bg-eco-dark text-white rounded-3xl overflow-hidden shadow-lg border border-eco-sage/20">
+            <div id="dashboard" class="scroll-mt-24 relative bg-eco-dark text-white rounded-3xl overflow-hidden shadow-lg border border-eco-sage/20">
                 <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[380px]">
                     
                     

@@ -28,7 +28,7 @@
                 </a>
 
                 <a href="{{ route('pickups.index') }}"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-eco-dark hover:text-eco-cream border border-stone-200 text-eco-dark text-xs font-bold transition">
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#2E5339] hover:text-white border border-stone-200 text-[#2E5339] text-xs font-bold transition">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -403,8 +403,12 @@
 
                     <!-- TOMBOL SUBMIT -->
                     <div class="flex flex-col-reverse sm:flex-row justify-between items-center gap-3 pt-5 border-t border-gray-100">
-                        <a href="{{ route('pickups.index') }}" class="w-full sm:w-auto text-center text-gray-500 hover:text-eco-dark text-sm font-semibold py-2.5 px-4">
-                            &larr; Batal & Kembali
+                        <a href="{{ route('dashboard') }}"
+                           class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-[#2E5339] text-sm font-bold transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                            Batal &amp; Kembali
                         </a>
                         <button type="submit" id="submitBtn" class="w-full sm:w-auto bg-eco-dark hover:bg-emerald-900 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-eco-cream font-bold px-8 py-3 rounded-xl transition shadow-md text-sm">
                             🚀 Kirim Pengajuan Setor
