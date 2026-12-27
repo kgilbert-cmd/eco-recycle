@@ -1,6 +1,6 @@
 <x-app-layout>
-    <div class="py-8 min-h-screen bg-eco-cream" style="background-color: #F7F5EE;">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-8 bg-eco-cream min-h-screen">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             <!-- Header -->
             <div class="bg-white p-6 rounded-3xl border border-eco-sage/35 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>

@@ -30,6 +30,7 @@
                 <a href="{{ route('dashboard') }}#leaderboard" class="hover:text-eco-sage transition">
                     Leaderboard
                 </a>
+
             @elseif (Auth::user()?->role === 'admin')
                 <a href="{{ url('/admin/dashboard') }}"
                 class="hover:text-eco-sage transition {{ request()->is('admin/dashboard') ? 'text-white underline underline-offset-8 decoration-2 decoration-eco-sage' : '' }}">
@@ -42,6 +43,10 @@
                 <a href="{{ url('/admin/customers') }}"
                 class="hover:text-eco-sage transition {{ request()->is('admin/customers*') ? 'text-white underline underline-offset-8 decoration-2 decoration-eco-sage' : '' }}">
                     Data Customer
+                </a>
+                <a href="{{ url('/admin/kurir') }}"
+                class="hover:text-eco-sage transition {{ request()->is('admin/kurir*') ? 'text-white underline underline-offset-8 decoration-2 decoration-eco-sage' : '' }}">
+                    Data Kurir
                 </a>
                 <a href="{{ url('/admin/partnerships') }}"
                 class="hover:text-eco-sage transition {{ request()->is('admin/partnerships*') ? 'text-white underline underline-offset-8 decoration-2 decoration-eco-sage' : '' }}">

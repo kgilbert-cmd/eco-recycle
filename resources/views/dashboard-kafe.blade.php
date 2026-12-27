@@ -50,31 +50,38 @@
     @endphp
 
     <x-slot name="header">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div>
-                <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full bg-eco-dark text-eco-cream text-[11px] font-bold uppercase tracking-wider">
-                        ☕ Mitra Kafe Eco-Cup
-                    </span>
-                    <span class="text-xs text-gray-500 font-semibold">Program Bring Your Own Tumbler (BYOT)</span>
-                </div>
-                <h2 class="font-heading font-extrabold text-2xl text-eco-dark mt-1 leading-tight">
-                    {{ auth()->user()->name ?? 'Dashboard Mitra Kafe (Eco-Cup)' }}
-                </h2>
-            </div>
-
-            <div class="flex items-center gap-2.5 bg-white px-4 py-2.5 rounded-2xl border border-eco-sage/40 shadow-xs text-xs">
-                <span class="text-lg">🥤</span>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-eco-dark rounded-3xl p-6 sm:p-7 shadow-sm">
                 <div>
-                    <p class="font-bold text-eco-dark">Dampak Zero-Waste Kafe</p>
-                    <p class="text-emerald-700 font-semibold">{{ $totalCupsSaved }} Cup Plastik Sekali Pakai Dicegah</p>
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-eco-sage/20 text-eco-sage border border-eco-sage/30 text-[10px] font-extrabold tracking-wider uppercase">
+                            ☕ Mitra Kafe Eco-Cup
+                        </span>
+                        <span class="text-xs text-eco-cream/75 font-medium">Program Bring Your Own Tumbler (BYOT)</span>
+                    </div>
+                    <h2 class="font-heading font-extrabold text-3xl text-eco-cream leading-tight">
+                        {{ Auth::user()->name }}
+                    </h2>
+                </div>
+
+                <!-- Badge Dampak Zero-Waste (Glass Dark) -->
+                <div class="inline-flex items-center gap-3 bg-white/10 border border-white/15 backdrop-blur-xs rounded-2xl px-4 py-3">
+                    <div class="w-9 h-9 rounded-xl bg-eco-sage/20 flex items-center justify-center text-lg">
+                        🥤
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-semibold text-eco-sage">Dampak Zero-Waste Kafe</p>
+                        <p class="text-sm font-extrabold text-eco-cream">
+                            {{ $totalCups ?? 0 }} Cup Plastik Sekali Pakai Dicegah
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>
     </x-slot>
 
-    <div class="pt-4 pb-14 bg-eco-cream min-h-screen">
-        <div class="max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="pt-6 pb-14 bg-eco-cream min-h-screen">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             @if(session('success'))
                 <div class="p-4 bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-2xl text-sm font-semibold flex items-center gap-2">
@@ -395,9 +402,10 @@
                     </table>
                 </div>
             </div>
-
         </div>
     </div>
+
+    
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
