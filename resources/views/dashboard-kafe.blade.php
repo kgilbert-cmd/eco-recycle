@@ -19,7 +19,10 @@
             return $date && \Carbon\Carbon::parse($date)->isToday();
         })->count();
 
-        $totalCupsSaved = $usedVouchers->count();
+        $totalCupsSaved = $usedVouchers->filter(function ($item) {
+            $code = strtoupper($item->redemption_code ?? $item->code ?? '');
+            return str_starts_with($code, 'BYOT-');
+        })->count();
 
         // Ambil daftar voucher yang sudah dipublikasikan oleh kafe ini
         $cafeVouchers = \App\Models\Voucher::where('cafe_id', Auth::id())
@@ -51,7 +54,7 @@
                     <div>
                         <p class="text-[11px] font-semibold text-eco-sage">Dampak Zero-Waste Kafe</p>
                         <p class="text-sm font-extrabold text-eco-cream">
-                            {{ $totalCups ?? 0 }} Cup Plastik Sekali Pakai Dicegah
+                            {{ $totalCupsSaved }} Cup Plastik Sekali Pakai Dicegah
                         </p>
                     </div>
                 </div>
@@ -285,7 +288,7 @@
                                         Edit
                                     </button>
                                     <form action="{{ route('cafe.vouchers.destroy', $v->id) }}" method="POST"
-                                        onsubmit="return confirm('Hapus voucher ini dari katalog warga?')">
+                                        onsubmit="konfirmasiHapusVoucher(event, this, @js($v->title))">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit"
@@ -630,5 +633,43 @@
             });
         }
 
+        function konfirmasiHapusVoucher(event, form, title) {
+            event.preventDefault();
+
+            Swal.fire({
+                showCloseButton: true,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                buttonsStyling: false,
+                reverseButtons: true,
+                width: '24rem',
+                html: `
+                    <div class="text-center pt-1">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                            🗑️
+                        </div>
+                        <h3 class="text-lg font-extrabold text-[#2E5339]">Hapus Voucher?</h3>
+                        <p class="text-xs text-stone-600 mt-1.5 leading-relaxed">
+                            Voucher <strong class="text-[#2E5339]">"${title}"</strong> akan dihapus dari katalog warga dan tidak bisa ditukar lagi.
+                        </p>
+                    </div>
+                `,
+                customClass: {
+                    popup: 'rounded-3xl bg-[#FAF9F6] border border-stone-200 p-5',
+                    htmlContainer: '!m-0 !p-0',
+                    actions: 'grid grid-cols-2 gap-2.5 w-full mt-5',
+                    cancelButton: 'py-2.5 px-4 rounded-xl bg-[#F3EDE0] hover:bg-stone-200 border border-stone-200 text-[#2E5339] font-bold text-xs transition cursor-pointer',
+                    confirmButton: 'py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition cursor-pointer'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        }
+
+
     </script>
+
 </x-app-layout>
