@@ -1,49 +1,28 @@
 <x-app-layout>
     @php
-        // Ambil data riwayat penukaran voucher customer (menyesuaikan struktur tabel user_vouchers / UserVoucher)
-        $hasUserVoucherModel = class_exists(\App\Models\UserVoucher::class);
+        // Ambil riwayat klaim khusus milik kafe yang sedang login menggunakan model VoucherRedemption
+        $allRedemptions = \App\Models\VoucherRedemption::with(['user', 'voucher'])
+            ->whereHas('voucher', function ($q) {
+                $q->where('cafe_id', Auth::id());
+            })
+            ->orderByDesc('updated_at')
+            ->get();
 
-        $allRedemptions = collect();
-        if ($hasUserVoucherModel) {
-            $allRedemptions = \App\Models\UserVoucher::with(['user', 'voucher'])
-                ->orderByDesc('updated_at')
-                ->get();
-        } elseif (\Illuminate\Support\Facades\Schema::hasTable('user_vouchers')) {
-            $allRedemptions = \Illuminate\Support\Facades\DB::table('user_vouchers')
-                ->leftJoin('users', 'user_vouchers.user_id', '=', 'users.id')
-                ->leftJoin('vouchers', 'user_vouchers.voucher_id', '=', 'vouchers.id')
-                ->select(
-                    'user_vouchers.*',
-                    'users.name as user_name',
-                    'users.email as user_email',
-                    'vouchers.title as voucher_title',
-                    'vouchers.points_required as voucher_points',
-                    'vouchers.discount_amount as voucher_discount'
-                )
-                ->orderByDesc('user_vouchers.updated_at')
-                ->get();
-        }
-
-        // Pisahkan voucher yang masih aktif (belum dipakai) & yang sudah diklaim di kafe
+        // Pisahkan voucher yang sudah diklaim di kafe ini
         $usedVouchers = $allRedemptions->filter(function ($item) {
             $status = strtolower($item->status ?? '');
-            return in_array($status, ['used', 'terpakai', 'claimed', 'selesai']) || !empty($item->used_at);
-        });
-
-        $activeVouchers = $allRedemptions->filter(function ($item) {
-            $status = strtolower($item->status ?? '');
-            return !in_array($status, ['used', 'terpakai', 'claimed', 'selesai']) && empty($item->used_at);
-        });
+            return in_array($status, ['digunakan', 'used', 'terpakai', 'claimed', 'selesai']) || !empty($item->used_at);
+        })->values();
 
         $todayClaimsCount = $usedVouchers->filter(function ($item) {
             $date = $item->used_at ?? $item->updated_at ?? null;
             return $date && \Carbon\Carbon::parse($date)->isToday();
         })->count();
 
-        $totalCupsSaved = $usedVouchers->count(); // 1 voucher Eco-Cup = 1 cup plastik sekali pakai dicegah
-        
+        $totalCupsSaved = $usedVouchers->count();
+
         // Ambil daftar voucher yang sudah dipublikasikan oleh kafe ini
-        $cafeVouchers = \App\Models\Voucher::where('cafe_id', auth()->id())
+        $cafeVouchers = \App\Models\Voucher::where('cafe_id', Auth::id())
             ->where('points_required', '>', 0)
             ->latest()
             ->get();
@@ -132,10 +111,10 @@
                                 ☕
                             </div>
                             <h3 class="font-heading font-extrabold text-2xl text-eco-dark">
-                                Verifikasi Kode Voucher Eco-Cup
+                                Verifikasi Kode Voucher
                             </h3>
                             <p class="text-sm text-gray-600 mt-1 leading-relaxed">
-                                Masukkan kode voucher hasil penukaran poin pelanggan untuk memberikan diskon minuman dengan <strong>tumbler pribadi</strong>.
+                                Masukkan kode voucher pelanggan untuk memberikan diskon. Khusus kode <strong>BYOT-XXXXXX</strong>, wajib pastikan pelanggan membawa <strong>tumbler pribadi</strong>.
                             </p>
                         </div>
                     </div>
@@ -148,21 +127,21 @@
                             </label>
                             <input type="text" id="redemption_code" name="redemption_code"
                                    class="w-full rounded-2xl border-gray-300 focus:border-eco-dark focus:ring-eco-dark uppercase tracking-widest font-mono text-xl p-3.5 text-eco-dark bg-eco-cream/30"
-                                   placeholder="Contoh: ECO-A1B2C3" required>
+                                   placeholder="Contoh: ECO-A1B2C3 atau BYOT-X1Y2Z3" required>
                         </div>
 
-                        <!-- SOP Wajib Cek Tumbler Fisik -->
+                        <!-- SOP Konfirmasi Kasir -->
                         <label class="flex items-start gap-3 p-4 rounded-2xl bg-amber-50/80 border border-amber-200 cursor-pointer select-none">
                             <input type="checkbox" required
                                    class="mt-0.5 rounded border-amber-400 text-eco-dark focus:ring-eco-dark">
                             <span class="text-xs text-amber-950 leading-relaxed">
-                                <strong>Konfirmasi Kasir (Syarat Eco-Cup):</strong> Pelanggan benar-benar membawa <strong>tumbler / botol minum pribadi</strong> untuk diisi minuman (tidak menggunakan gelas plastik sekali pakai).
+                                <strong>Konfirmasi Kasir:</strong> Kode voucher telah dicek. Khusus voucher <strong>BYOT-XXXXXX</strong>, pelanggan dipastikan benar-benar membawa <strong>tumbler / botol minum pribadi</strong> (kode <strong>ECO-XXXXXX</strong> tidak wajib membawa tumbler).
                             </span>
                         </label>
 
                         <button type="submit"
                                 class="w-full bg-eco-dark hover:bg-emerald-900 text-eco-cream font-bold px-8 py-3.5 rounded-2xl transition shadow-sm text-sm flex items-center justify-center gap-2 cursor-pointer">
-                            <span>✓ Verifikasi & Terapkan Diskon Tumbler</span>
+                            <span>✓ Verifikasi & Klaim Voucher</span>
                         </button>
                     </form>
                 </div>
@@ -321,15 +300,15 @@
                 @endif
             </div>
 
-            <!-- 3. RIWAYAT PENGGUNAAN VOUCHER ECO-CUP DI KAFE -->
+            <!-- 3. RIWAYAT KLAIM VOUCHER DI KAFE -->
             <div class="bg-white shadow-xs rounded-3xl border border-eco-sage/35 p-6 sm:p-8 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
                     <div>
                         <h3 class="font-heading font-bold text-lg text-eco-dark">
-                            🧾 Riwayat Klaim Voucher Tumbler (Eco-Cup)
+                            🧾 Riwayat Klaim Voucher
                         </h3>
                         <p class="text-xs text-gray-500">
-                            Catatan transaksi pelanggan yang telah menukarkan poin & membawa tumbler sendiri.
+                            Catatan transaksi pelanggan yang telah mengklaim voucher di kafe ini.
                         </p>
                     </div>
                 </div>
@@ -340,7 +319,7 @@
                             <tr class="border-b border-gray-200 text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
                                 <th class="py-3 px-3">Waktu Klaim</th>
                                 <th class="py-3 px-3">Pelanggan</th>
-                                <th class="py-3 px-3">Promo Eco-Cup</th>
+                                <th class="py-3 px-3">Nama Promo / Voucher</th>
                                 <th class="py-3 px-3">Kode Voucher</th>
                                 <th class="py-3 px-3 text-center">Status</th>
                             </tr>
@@ -350,7 +329,7 @@
                                 @php
                                     $code = $uv->redemption_code ?? $uv->code ?? '-';
                                     $customerName = $uv->user->name ?? $uv->user_name ?? 'Warga Surabaya';
-                                    $promoTitle = $uv->voucher->title ?? $uv->voucher_title ?? 'Promo Eco-Cup';
+                                    $promoTitle = $uv->voucher->title ?? $uv->voucher_title ?? 'Promo Voucher';
                                     $claimedAt = $uv->used_at ?? $uv->updated_at ?? null;
                                 @endphp
                                 <tr class="hover:bg-eco-cream/40 transition">
@@ -368,14 +347,14 @@
                                     </td>
                                     <td class="py-3.5 px-3 text-center">
                                         <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">
-                                            ✓ Terpakai (BYOT)
+                                            {{ str_starts_with($code, 'BYOT-') ? '✓ Terpakai (BYOT)' : '✓ Terpakai' }}
                                         </span>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
                                     <td colspan="5" class="py-10 text-center text-gray-400">
-                                        Belum ada riwayat klaim voucher Eco-Cup di kafe ini.
+                                        Belum ada riwayat klaim voucher di kafe ini.
                                     </td>
                                 </tr>
                             @endforelse
