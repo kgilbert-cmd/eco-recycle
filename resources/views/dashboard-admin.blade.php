@@ -395,6 +395,19 @@
                                 @php
                                     $isDone = in_array($item->status, ['selesai', 'completed']);
                                     $isDropoff = str_starts_with($item->address ?? '', '[DROP-OFF');
+
+                                    $statusLabel = match(strtolower($item->status)) {
+                                        'pending' => 'Pending',
+                                        'menunggu_konfirmasi_reschedule' => 'Menunggu Konfirmasi Reschedule',
+                                        'completed', 'selesai' => 'Selesai',
+                                        default => ucwords(str_replace('_', ' ', $item->status)),
+                                    };
+
+                                    $statusClass = match(strtolower($item->status)) {
+                                        'menunggu_konfirmasi_reschedule' => 'bg-blue-100 text-blue-800',
+                                        'completed', 'selesai' => 'bg-emerald-100 text-emerald-800',
+                                        default => 'bg-amber-100 text-amber-800',
+                                    };
                                 @endphp
                                 <tr class="hover:bg-eco-cream/40 transition request-row"
                                     data-status="{{ $isDone ? 'selesai' : 'pending' }}"
@@ -420,12 +433,12 @@
                                     </td>
                                     <td class="py-3.5 px-3 text-center whitespace-nowrap">
                                         @if ($isDone)
-                                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">
-                                                ✓ Selesai
+                                            <span class="px-3 py-1 rounded-full {{ $statusClass }} font-extrabold text-[11px]">
+                                                ✓ {{ $statusLabel }}
                                             </span>
                                         @else
-                                            <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px]">
-                                                ⏳ {{ ucfirst($item->status) }}
+                                            <span class="px-3 py-1 rounded-full {{ $statusClass }} font-extrabold text-[11px]">
+                                                {{ strtolower($item->status) === 'menunggu_konfirmasi_reschedule' ? '📅' : '⏳' }} {{ $statusLabel }}
                                             </span>
                                         @endif
                                     </td>

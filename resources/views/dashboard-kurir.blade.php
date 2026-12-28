@@ -963,9 +963,9 @@
     </script>
     {{-- Custom Modal Konfirmasi Selesai Penjemputan --}}
     <div id="completeModal"
-         class="fixed inset-0 z-[999] hidden items-center justify-center bg-[#1B3A26]/55 backdrop-blur-xs p-4 transition-opacity duration-200 opacity-0">
+         class="fixed inset-0 z-[9999] hidden items-center justify-center bg-[#1B3A26]/55 backdrop-blur-xs p-4 transition-opacity duration-200 opacity-0">
         <div id="completeModalBox"
-             class="w-full max-w-sm rounded-3xl bg-[#F3EDE0] border border-[#8BB882]/40 p-6 shadow-2xl transform scale-90 transition-all duration-200 ease-out">
+             class="relative z-[10000] w-full max-w-sm rounded-3xl bg-[#F3EDE0] border border-[#8BB882]/40 p-6 shadow-2xl transform scale-90 transition-all duration-200 ease-out">
             
             <div class="w-12 h-12 rounded-2xl bg-[#2E5339]/10 text-[#2E5339] flex items-center justify-center text-2xl mx-auto mb-4">
                 ✓
