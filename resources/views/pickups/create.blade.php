@@ -85,11 +85,13 @@
                 <form action="{{ route('pickups.store') }}" method="POST" class="space-y-7" id="setorForm">
                     @csrf
 
-                    <!-- Input Tersembunyi untuk Dikirim ke Backend Controller -->
                     <input type="hidden" name="address" id="final_address" value="{{ $hasActivePickup ? '[DROP-OFF SURABAYA BARAT] Eco-Hub Surabaya Barat — Jl. Raya Lontar No. 128, Kec. Sambikerep, Surabaya Barat (Akses TPA Benowo)' : old('address', auth()->user()->address) }}">
                     <input type="hidden" name="waste_type" id="final_waste_type">
                     <input type="hidden" name="estimated_weight" id="final_estimated_weight">
                     <input type="hidden" name="notes" id="final_notes">
+
+                    <input type="hidden" name="lat" id="lat" value="-7.275713">
+                    <input type="hidden" name="lng" id="lng" value="112.687513">
 
                     <!-- 1. METODE PENYETORAN (SAMPING-SAMPINGAN 2 KOLOM) -->
                     <div class="!mt-0">
@@ -453,9 +455,11 @@
         function updatePinLocation(lat, lng, fetchAddress = true) {
             selectedLat = lat;
             selectedLng = lng;
+            document.getElementById('lat').value = lat;
+            document.getElementById('lng').value = lng;
             document.getElementById('coordDisplay').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
             document.getElementById('googleMapsPreviewLink').href = `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
-
+            
             if (fetchAddress && currentMethod === 'pickup') {
                 fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
                     .then(res => res.json())

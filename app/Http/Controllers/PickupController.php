@@ -80,7 +80,7 @@ class PickupController extends Controller
                         'pickup_date' => "Anda sudah memiliki jadwal penjemputan {$session} pada tanggal {$tgl}."
                     ]);
             }
-            
+
             $existingWeight = Pickup::where('user_id', $userId)
                 ->whereDate('pickup_date', $tgl)
                 ->where('notes', 'like', "%{$session}%")
@@ -250,12 +250,45 @@ class PickupController extends Controller
             $notes .= ' | Tamu: ' . $rawName;
         }
 
+        $lat = $request->input('lat');
+        $lng = $request->input('lng');
+        $notes = $request->notes ?? '';
+        $address = $request->address;
+
+        // 1. Jika ada GPS dari klik peta, pastikan format GPS:lat,lng masuk ke notes
+        if ($lat && $lng && !str_contains($notes, 'GPS:')) {
+            $notes = trim($notes . " | GPS:{$lat},{$lng}");
+        }
+
+        // 2. Tentukan zona Surabaya otomatis dari koordinat GPS
+        if ($lat && $lng) {
+            $lat = (float) $lat;
+            $lng = (float) $lng;
+
+            if ($lng < 112.695) {
+                $autoZone = 'Surabaya Barat';
+            } elseif ($lat > -7.245) {
+                $autoZone = 'Surabaya Utara';
+            } elseif ($lng > 112.760) {
+                $autoZone = 'Surabaya Timur';
+            } elseif ($lat < -7.295) {
+                $autoZone = 'Surabaya Selatan';
+            } else {
+                $autoZone = 'Surabaya Pusat';
+            }
+
+            // Tempelkan otomatis ke address jika belum ada tulisan zonanya
+            if (!str_contains(strtolower($address), strtolower($autoZone))) {
+                $address = trim($address) . ', ' . $autoZone;
+            }
+        }
+
         Pickup::create([
             'user_id'          => $user ? $user->id : auth()->id(),
             'waste_type'       => $wasteLabel,
             'estimated_weight' => $totalWeight,
-            'address'          => '[DROP-OFF ' . strtoupper($request->hub_location) . '] Eco-Hub ' . $request->hub_location,
-            'notes'            => $notes,
+            'address' => $address,
+            'notes'   => $notes,
             'status'           => 'selesai',
             'pickup_date'      => now()->toDateString(),
             'is_recurring'     => false,
