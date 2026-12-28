@@ -3,7 +3,7 @@
 Platform pengelolaan sampah berbasis poin dan kolaborasi mitra untuk warga Kota Surabaya. Eco-Recycle memudahkan masyarakat memilah sampah dari rumah, menjadwalkan penjemputan kurir atau drop-off di Eco-Hub Surabaya Barat menuju TPA Benowo, menukarkan poin menjadi voucher Eco-Cup, serta menikmati promo Bring Your Own Tumbler (BYOT) di kafe mitra.
 
 ## Live Demo
-* Website: [https://eco-recycle.my.id](https://eco-recycle.my.id)
+- Website: [https://eco-recycle.my.id](https://eco-recycle.my.id)
 
 ## Akun Demo
 
@@ -33,10 +33,10 @@ Saat pertama kali membuka [https://eco-recycle.my.id](https://eco-recycle.my.id)
    Pelajari tiga aksi nyata yang tersedia: penjemputan terjadwal (*Pickup Rumah* `7–20 kg` / *Drop-off Eco-Hub* `0.1–100 kg`), promo **Eco-Cup & Voucher Kafe** (akses **Bronze Tier** & **Silver Tier** untuk `5.000+ Pts`), serta tips penggunaan ulang kemasan.
 4. **Estimasi Poin per Kilogram & 3 Langkah Setor Sampah:**  
    Cek tarif penukaran poin transparan per kategori:
-   * **Plastik:** `500 Pts / kg`
-   * **Kertas & Kardus:** `300 Pts / kg`
-   * **Logam & Kaleng:** `800 Pts / kg`
-   * **Kaca / Botol:** `400 Pts / kg`
+   - **Plastik:** `500 Pts / kg`
+   - **Kertas & Kardus:** `300 Pts / kg`
+   - **Logam & Kaleng:** `800 Pts / kg`
+   - **Kaca / Botol:** `400 Pts / kg`
 5. **Leaderboard (Top 3 Pahlawan Lingkungan Surabaya):**  
    Pantau peringkat warga dengan kontribusi poin tertinggi beserta status tier mereka (**Bronze Tier** atau **Silver Tier**).
 6. **Kemitraan Kafe Mitra Eco-Cup:**  
@@ -50,8 +50,8 @@ Saat pertama kali membuka [https://eco-recycle.my.id](https://eco-recycle.my.id)
 1. **Login / Daftar:** Klik **`Masuk`** atau **`Daftar Warga`** di navbar landing page.
 2. **Cek Saldo Poin & Status Tier:** Di bagian atas dashboard warga, pengguna dapat melihat total **Saldo Poin Eco-Recycle** dan status tier saat ini (**Bronze Tier** di bawah `5.000 Pts` lengkap dengan *progress bar*, atau **Silver Tier** untuk `5.000+ Pts` dengan akses penuh ke semua voucher). Tersedia juga tombol cepat **`+ Jadwalkan Setor`**, **`+ Setor Sampah`**, dan **`Tukar Poin`**.
 3. **Pilih Aksi Ramah Lingkungan:**
-   * **Penjemputan Sampah (Recycle):** Klik **`+ Setor Sekarang`** untuk memilah sampah anorganik dan memilih metode pengantaran ke **Eco-Hub Surabaya Barat (Drop-off)** atau penjemputan oleh kurir keliling **(Pickup)**. Klik **`Riwayat`** untuk memantau status dan histori setoran.
-   * **Eco-Cup & Reward (Reduce):** Klik **`Katalog Voucher`** untuk menukarkan poin dengan voucher potongan harga minuman di kafe mitra (tersedia fitur **Filter Kafe**), atau klik **`Scan QR`** di kasir kafe mitra untuk langsung mendapatkan voucher saat membawa tumbler sendiri (*BYOT*).
+   - **Penjemputan Sampah (Recycle):** Klik **`+ Setor Sekarang`** untuk memilah sampah anorganik dan memilih metode pengantaran ke **Eco-Hub Surabaya Barat (Drop-off)** atau penjemputan oleh kurir keliling **(Pickup)**. Klik **`Riwayat`** untuk memantau status dan histori setoran.
+   - **Eco-Cup & Reward (Reduce):** Klik **`Katalog Voucher`** untuk menukarkan poin dengan voucher potongan harga minuman di kafe mitra (tersedia fitur **Filter Kafe**), atau klik **`Scan QR`** di kasir kafe mitra untuk langsung mendapatkan voucher saat membawa tumbler sendiri (*BYOT*).
 4. **Pantau Leaderboard Warga:** Gulir ke bawah untuk melihat **Papan Peringkat Pahlawan Lingkungan** bulanan (lengkap dengan filter bulan & tahun, peringkat pribadi saat ini, daftar 3 besar, serta tabel klasemen warga).
 
 #### 2. Mitra Kurir
@@ -69,50 +69,49 @@ Saat pertama kali membuka [https://eco-recycle.my.id](https://eco-recycle.my.id)
 5. **Kelola Voucher Katalog Kafe:** Klik **`+ Tambah Voucher`** untuk mempublikasikan promo khusus kafe yang nantinya bisa ditukar warga dengan poin di halaman Katalog Voucher.
 6. **Cek Riwayat Klaim Voucher:** Gulir ke bagian bawah untuk melihat tabel catatan transaksi klaim pelanggan (Waktu Klaim, Pelanggan, Nama Promo/Voucher, Kode Voucher, dan Status).
 
-#### 4. Admin — `/admin/dashboard`
+#### 4. Admin
 1. **Login & Analitik Ringkasan:** Masuk menggunakan akun Admin untuk memantau **Sampah Terkelola (kg)**, **Emisi Karbon Dicegah (kg CO₂e)**, **Permintaan Customer** (selesai & antrean), serta ringkasan **Ekosistem Surabaya** (jumlah warga, 5 armada kurir, dan kafe mitra).
 2. **Input Drop-off Mendadak:** Klik tombol **`+ Input Drop-off`** di bagian kanan atas untuk mencatat warga yang mengantar sampah langsung ke **Eco-Hub Surabaya Barat (`Jl. Raya Lontar No. 128, Kec. Sambikerep`)** tanpa membuat janji. Admin bisa memilih warga terdaftar (poin otomatis masuk ke akun) atau mengetik nama baru sebagai tamu, menambahkan jenis sampah & berat (kg), lalu klik **`Simpan & Tambah Poin`**.
 3. **Pantau Grafik & Komposisi Sampah:** Lihat grafik **Tren Permintaan & Volume Setor Sampah (7 Hari Terakhir)** serta diagram **Komposisi Kategori Sampah** (*Plastik, Kertas & Kardus, Logam & Kaleng, Kaca*).
 4. **Monitoring Lokasi Kurir & Distribusi Wilayah:** Pantau **Lokasi Terakhir Penjemputan Kurir** di peta (bisa difilter untuk **Semua Armada** atau per kurir: *Kurir A Pusat, Kurir B Timur, Kurir C Barat, Kurir D Selatan, Kurir E Utara*), grafik **Distribusi Permintaan per Wilayah Surabaya**, serta **Log Keterlambatan Kurir**.
 5. **Kelola Permintaan Customer:** Gulir ke bagian **Daftar Lengkap Permintaan Customer** (dilengkapi kolom pencarian nama/alamat dan filter status) untuk memantau tanggal, kategori, berat, metode, lokasi, serta status penyelesaian.
 6. **Verifikasi Pengajuan Kemitraan Kafe:** Di bagian **Pengajuan Kerja Sama Kafe (Mitra Eco-Cup)**, Admin memverifikasi data pendaftar kafe (PIC, kontak, zona/alamat, usulan promo) untuk menyetujui (*approve*) pengajuan sehingga akun mitra kafe tersebut dapat digunakan untuk login.
-```[cite: 21, 22, 23, 24, 25]
 
 ## Fitur Utama
-* **Scan QR BYOT (*Bring Your Own Tumbler*) Dinamis 60 Detik:** Pelanggan dapat langsung memindai QR di kasir kafe mitra untuk klaim voucher saat membawa tumbler pribadi. Kode QR otomatis berubah setiap `60 detik` (atau `1x scan`) sehingga aman dari penyalahgunaan seperti penyebaran *screenshot*.
-* **Urutan Rute Penjemputan Otomatis:** Daftar tugas kurir diurutkan secara otomatis dari titik terdekat antar rumah warga menuju **TPA Benowo** agar rute lebih efisien dan tidak berputar-putar.
-* **Pembagian 5 Zona Kurir Otomatis:** Pesanan penjemputan warga otomatis masuk ke akun kurir sesuai wilayah yang terkunci (*Surabaya Pusat, Barat, Timur, Selatan, dan Utara*) tanpa perlu pembagian manual.
-* **Tukar Sampah Jadi Poin & Voucher Eco-Cup:** Setiap sampah terpilah yang berhasil ditimbang akan dikonversi menjadi poin yang bisa ditukar dengan voucher potongan harga minuman di kafe mitra (dilengkapi **Filter Kafe**).
-* **Terintegrasi Navigasi Google Maps:** Kurir dapat langsung menekan tombol **`Navigasi Maps`** untuk membuka panduan arah ke lokasi warga maupun **`Rute TPA →`** menuju TPA Benowo.
+- **Scan QR BYOT (*Bring Your Own Tumbler*) Dinamis 60 Detik:** Pelanggan dapat langsung memindai QR di kasir kafe mitra untuk klaim voucher saat membawa tumbler pribadi. Kode QR otomatis berubah setiap `60 detik` (atau `1x scan`) sehingga aman dari penyalahgunaan seperti penyebaran *screenshot*.
+- **Urutan Rute Penjemputan Otomatis:** Daftar tugas kurir diurutkan secara otomatis dari titik terdekat antar rumah warga menuju **TPA Benowo** agar rute lebih efisien dan tidak berputar-putar.
+- **Pembagian 5 Zona Kurir Otomatis:** Pesanan penjemputan warga otomatis masuk ke akun kurir sesuai wilayah yang terkunci (*Surabaya Pusat, Barat, Timur, Selatan, dan Utara*) tanpa perlu pembagian manual.
+- **Tukar Sampah Jadi Poin & Voucher Eco-Cup:** Setiap sampah terpilah yang berhasil ditimbang akan dikonversi menjadi poin yang bisa ditukar dengan voucher potongan harga minuman di kafe mitra (dilengkapi **Filter Kafe**).
+- **Terintegrasi Navigasi Google Maps:** Kurir dapat langsung menekan tombol **`Navigasi Maps`** untuk membuka panduan arah ke lokasi warga maupun **`Rute TPA →`** menuju TPA Benowo.
 
 ## Tech Stack
-* **Backend:** Laravel (PHP), MySQL
-* **Frontend:** Blade, Tailwind CSS, Alpine.js, Vite
-* **Local Environment:** Laravel Herd, VS Code, Git & GitHub
-* **Production:** cPanel (`eco-recycle.my.id`)
+- **Backend:** Laravel (PHP), MySQL
+- **Frontend:** Blade, Tailwind CSS, Alpine.js, Vite
+- **Local Environment:** Laravel Herd, VS Code, Git & GitHub
+- **Production:** cPanel (`eco-recycle.my.id`)
 
 ## Panduan Desain
-* **Palet Warna:**
-  * Dark Green: `#2E5339`
-  * Light Green: `#8BB882`
-  * Warm Off-White / Cream: `#F3EDE0`
-* **Tipografi:** `Lora` / `Merriweather` (Heading), `Inter` (Body)
+- **Palet Warna:**
+  - Dark Green: `#2E5339`
+  - Light Green: `#8BB882`
+  - Warm Off-White / Cream: `#F3EDE0`
+- **Tipografi:** `Lora` / `Merriweather` (Heading), `Inter` (Body)
 
 ## Cara Menjalankan di Lokal
 
 1. **Clone repository:**
    ```bash
-   git clone [https://github.com/kgilbert-cmd/eco-recycle.git](https://github.com/kgilbert-cmd/eco-recycle.git)
+   git clone https://github.com/kgilbert-cmd/eco-recycle.git
    cd eco-recycle
    ```
 
 2. **Install dependency PHP & Node:**
-   * **macOS / Linux / Git Bash:**
+   - **macOS / Linux / Git Bash:**
      ```bash
      composer install
      npm install
      ```
-   * **Windows (PowerShell):**
+   - **Windows (PowerShell):**
      ```powershell
      composer install
      npm.cmd install
@@ -120,12 +119,12 @@ Saat pertama kali membuka [https://eco-recycle.my.id](https://eco-recycle.my.id)
      *(Gunakan `npm.cmd` jika PowerShell menampilkan error blokir script / Execution Policy).*
 
 3. **Konfigurasi file `.env`:**
-   * **macOS / Linux / Git Bash / PowerShell:**
+   - **macOS / Linux / Git Bash / PowerShell:**
      ```bash
      cp .env.example .env
      php artisan key:generate
      ```
-   * **Windows (CMD):**
+   - **Windows (CMD):**
      ```cmd
      copy .env.example .env
      php artisan key:generate
@@ -146,11 +145,11 @@ Saat pertama kali membuka [https://eco-recycle.my.id](https://eco-recycle.my.id)
    ```
 
 5. **Build asset frontend:**
-   * **macOS / Linux / Git Bash:**
+   - **macOS / Linux / Git Bash:**
      ```bash
      npm run build
      ```
-   * **Windows (PowerShell):**
+   - **Windows (PowerShell):**
      ```powershell
      npm.cmd run build
      ```
@@ -161,7 +160,7 @@ Saat pertama kali membuka [https://eco-recycle.my.id](https://eco-recycle.my.id)
    ```
 
 7. **Akses aplikasi:**
-   Buka melalui Laravel Herd (`http://eco-recycle.test`) atau jalankan:
+   Buka melalui Laravel Herd (`[http://eco-recycle.test](http://eco-recycle.test)`) atau jalankan:
    ```bash
    php artisan serve
    ```
