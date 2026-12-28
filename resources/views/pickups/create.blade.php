@@ -14,7 +14,7 @@
         $hasActivePickup = !is_null($activePickup);
     @endphp
 
-    <div class="pt-8 pb-12 bg-eco-cream min-h-screen">
+    <div class="pt-8 pb-12 min-h-screen">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
 
             <!-- Baris Navigasi Atas: Sejajar dengan lebar form -->
@@ -81,7 +81,7 @@
                 </div>
             @endif
 
-            <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-sm border border-eco-sage/30">
+            <div class="bg-white px-6 pb-6 pt-5 sm:px-8 sm:pb-8 sm:pt-6 rounded-3xl shadow-sm border border-eco-sage/30">
                 <form action="{{ route('pickups.store') }}" method="POST" class="space-y-7" id="setorForm">
                     @csrf
 
@@ -92,7 +92,7 @@
                     <input type="hidden" name="notes" id="final_notes">
 
                     <!-- 1. METODE PENYETORAN (SAMPING-SAMPINGAN 2 KOLOM) -->
-                    <div>
+                    <div class="!mt-0">
                         <label class="block font-heading text-base font-bold text-eco-dark mb-2">
                             1. Pilih Metode Penyetoran <span class="text-rose-500">*</span>
                         </label>

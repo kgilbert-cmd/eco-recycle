@@ -60,13 +60,13 @@
                 }
             }
 
-            body {
-            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size:24px'><text y='24'>🍃</text></svg>") 4 4, auto;
+            html, body {
+                cursor: url("{{ asset('images/cursor-beno-32.png') }}?v=2") 4 2, auto;
             }
 
-            /* Saat hover tombol atau link, berubah jadi icon daur ulang */
-            a, button, [role="button"], select, input[type="range"] {
-                cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size:24px'><text y='24'>♻️</text></svg>") 12 12, pointer;
+            a, button, [role="button"], select, .cursor-pointer,
+            input[type="submit"], input[type="button"], input[type="checkbox"], input[type="radio"], input[type="range"] {
+                cursor: url("{{ asset('images/cursor-beno-32.png') }}?v=2") 4 2, pointer !important;
             }
         </style>
     </head>

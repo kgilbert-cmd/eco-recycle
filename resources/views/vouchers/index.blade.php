@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="pt-8 pb-12 bg-eco-cream min-h-screen">
+    <div class="pt-8 pb-12 min-h-screen">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
             <!-- Baris Navigasi Atas -->
