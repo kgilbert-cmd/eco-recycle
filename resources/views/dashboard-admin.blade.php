@@ -268,6 +268,12 @@
                     </span>
                 </div>
 
+                @php
+                    $sortedCouriers = collect($courierLocations ?? [])
+                        ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+                        ->values();
+                @endphp
+
                 <!-- Pilihan Filter Kurir -->
                 <div class="flex flex-wrap items-center gap-2" id="courierFilterButtons">
                     <button type="button"
@@ -275,7 +281,7 @@
                             class="courier-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer bg-eco-dark text-white shadow-xs">
                         🗺️ Semua Armada
                     </button>
-                    @foreach ($courierLocations as $courier)
+                    @foreach ($sortedCouriers as $courier)
                         <button type="button"
                                 data-zone="{{ $courier['zone'] }}"
                                 class="courier-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition cursor-pointer bg-eco-cream/70 text-eco-dark hover:bg-eco-sage/40 border border-eco-sage/30">
