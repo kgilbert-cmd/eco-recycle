@@ -69,6 +69,7 @@
             cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size:24px'><text y='24'>♻️</text></svg>") 12 12, pointer;
         }
 </style>
+@include('partials.cursor')
 </head>
 <body class="relative bg-eco-cream text-eco-dark antialiased selection:bg-eco-sage selection:text-eco-dark">
 

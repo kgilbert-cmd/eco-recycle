@@ -22,6 +22,7 @@
         .animate-float-slow { animation: floatSlow 4.5s ease-in-out infinite; }
         .animate-float-fast { animation: floatFast 3.2s ease-in-out infinite; }
     </style>
+    @include('partials.cursor')
 </head>
 <body class="font-sans text-gray-900 antialiased bg-[#F4EFE6] overflow-x-hidden">
     <div class="relative min-h-screen flex items-center justify-center px-4 py-10 overflow-hidden">

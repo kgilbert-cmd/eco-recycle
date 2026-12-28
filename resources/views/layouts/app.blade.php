@@ -69,6 +69,7 @@
                 cursor: url("{{ asset('images/cursor-beno-32.png') }}?v=2") 4 2, pointer !important;
             }
         </style>
+        @include('partials.cursor')
     </head>
     <body class="font-sans antialiased bg-eco-cream">
         <!-- Background Animasi Eco-Recycle -->

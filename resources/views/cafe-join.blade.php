@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.cursor')
 </head>
 <body class="bg-[#F3EDE0] text-[#2E5339] font-sans antialiased min-h-screen flex flex-col justify-center py-10 px-4">
 
