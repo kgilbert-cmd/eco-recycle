@@ -33,9 +33,10 @@
         $user = auth()->user();
         $points = $user->points ?? 0;
         $totalPoints = $user->total_points ?? 0;
-        $isSilver = $totalPoints >= 5000;
-        $targetPoints = 5000;
-        $progress = min(100, ($totalPoints / $targetPoints) * 100);
+        // Gunakan nilai terbesar antara points dan total_points agar tier tetap akurat
+        $tierPoints = max((int) $points, (int) $totalPoints);
+        $targetPoints = 10000;
+        $isSilver = $tierPoints >= $targetPoints;
 
         // --- FILTER LEADERBOARD BULANAN DINAMIS ---
         $selectedMonth = (int) request('lb_month', now()->month);
@@ -50,14 +51,14 @@
         ];
         $selectedMonthName = $monthsList[$selectedMonth] ?? now()->translatedFormat('F');
 
-        // Daftar tahun otomatis: dari tahun paling lama di tabel pickups s/d tahun sekarang (otomatis update saat 2027!)
+        // Daftar tahun otomatis: dari tahun paling lama di tabel pickups s/d tahun sekarang
         $earliestDate = \Illuminate\Support\Facades\Schema::hasTable('pickups')
             ? \Illuminate\Support\Facades\DB::table('pickups')->min('created_at')
             : null;
         $earliestYear = $earliestDate ? \Carbon\Carbon::parse($earliestDate)->year : now()->year;
         $yearsList = range(now()->year, min((int) $earliestYear, now()->year));
 
-        // Hitung poin dari pickups HANYA jika bukan bulan berjalan (untuk arsip bulan lalu / reset bulan baru)
+        // Hitung poin dari pickups HANYA jika bukan bulan berjalan
         $monthlyPointsMap = collect();
         if (!$isCurrentMonth && \Illuminate\Support\Facades\Schema::hasTable('pickups')) {
             $monthlyPointsMap = \Illuminate\Support\Facades\DB::table('pickups')
@@ -74,7 +75,7 @@
             ->get()
             ->map(function ($u) use ($isCurrentMonth, $monthlyPointsMap) {
                 $u->monthly_points = $isCurrentMonth
-                    ? (int) ($u->total_points ?? 0)
+                    ? (int) max($u->points ?? 0, $u->total_points ?? 0)
                     : (int) ($monthlyPointsMap[$u->id] ?? 0);
                 return $u;
             })
@@ -91,7 +92,7 @@
             $leaderboardUsers = \App\Models\User::get()
                 ->map(function ($u) use ($isCurrentMonth, $monthlyPointsMap) {
                     $u->monthly_points = $isCurrentMonth
-                        ? (int) ($u->total_points ?? 0)
+                        ? (int) max($u->points ?? 0, $u->total_points ?? 0)
                         : (int) ($monthlyPointsMap[$u->id] ?? 0);
                     return $u;
                 })
@@ -103,7 +104,7 @@
         $restList = $leaderboardUsers->slice(3, 7)->values();
 
         // Hitung peringkat user saat ini untuk bulan yang dipilih
-        $myMonthlyPoints = $isCurrentMonth ? (int) $totalPoints : (int) ($monthlyPointsMap[$user->id] ?? 0);
+        $myMonthlyPoints = $isCurrentMonth ? $tierPoints : (int) ($monthlyPointsMap[$user->id] ?? 0);
         $myRankIndex = $leaderboardUsers->search(fn($u) => $u->id === $user->id);
         $myRank = $myRankIndex !== false ? $myRankIndex + 1 : '-';
         $aboveUser = ($myRankIndex !== false && $myRankIndex > 0) ? $leaderboardUsers[$myRankIndex - 1] : null;
@@ -116,7 +117,6 @@
             <div id="dashboard" class="scroll-mt-24 relative bg-eco-dark text-white rounded-3xl overflow-hidden shadow-lg border border-eco-sage/20">
                 <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[380px]">
                     
-                    
                     <!-- Sisi Kiri: Informasi Poin, Tier & Tombol Aksi -->
                     <div class="lg:col-span-6 p-8 md:p-10 flex flex-col justify-between relative z-10 bg-eco-dark">
                         <div>
@@ -125,7 +125,7 @@
                                     {{ $isSilver ? '⭐ Silver Tier' : '🥉 Bronze Tier' }}
                                 </span>
                                 <span class="text-xs text-eco-sage font-medium">
-                                    {{ $isSilver ? 'Akses penuh ke semua voucher!' : number_format($targetPoints - $totalPoints) . ' Pts lagi menuju Silver Tier' }}
+                                    {{ $isSilver ? 'Selamat sudah memasuki Silver Tier!' : number_format($targetPoints - $tierPoints) . ' Pts lagi menuju Silver Tier' }}
                                 </span>
                             </div>
 
@@ -135,14 +135,6 @@
                             <h3 class="font-heading text-4xl md:text-5xl font-bold text-white mb-2">
                                 {{ number_format($points) }} <span class="text-xl font-normal text-eco-sage">Pts</span>
                             </h3>
-
-                            @if(!$isSilver)
-                                <div class="w-full max-w-sm mt-3 mb-2">
-                                    <div class="w-full bg-white/10 rounded-full h-2">
-                                        <div class="bg-eco-sage h-2 rounded-full transition-all duration-500" style="width: {{ $progress }}%"></div>
-                                    </div>
-                                </div>
-                            @endif
 
                             <p class="text-sm text-eco-cream/90 leading-relaxed max-w-lg mt-3">
                                 Setiap sampah yang Anda pilah dan setor membantu mengurangi beban TPA Benowo. Tukarkan poin Anda dengan voucher diskon di kafe mitra Eco-Cup terdekat.
@@ -189,7 +181,6 @@
 
                     <!-- Card 1: Setor Sampah -->
                     <div class="bg-white rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between overflow-hidden hover:shadow-md transition">
-                        <!-- Bungkus padding di sini -->
                         <div class="p-3 pb-0">
                             <div class="relative w-full bg-eco-cream/40 overflow-hidden rounded-xl" style="height: 200px;">
                                 <img src="{{ asset('images/1.jpg') }}"
@@ -199,7 +190,6 @@
                             </div>
                         </div>
 
-                        <!-- Isi Kartu -->
                         <div class="p-6 flex flex-col justify-between flex-1">
                             <div>
                                 <div class="flex items-center gap-2 mb-2">
@@ -226,7 +216,6 @@
 
                     <!-- Card 2: Eco-Cup & Reward -->
                     <div class="bg-white rounded-2xl shadow-sm border border-eco-sage/30 flex flex-col justify-between overflow-hidden hover:shadow-md transition">
-                        <!-- Bungkus padding di sini -->
                         <div class="p-3 pb-0">
                             <div class="relative w-full bg-eco-cream/40 overflow-hidden rounded-xl" style="height: 200px;">
                                 <img src="{{ asset('images/2.jpg') }}"
@@ -236,7 +225,6 @@
                             </div>
                         </div>
 
-                        <!-- Isi Kartu -->
                         <div class="p-6 flex flex-col justify-between flex-1">
                             <div>
                                 <div class="flex items-center gap-2 mb-2">
@@ -330,7 +318,7 @@
                                 @php
                                     $rank = $index + 1;
                                     $isCurrentUser = $leader->id === $user->id;
-                                    $leaderTier = ($leader->total_points ?? 0) >= 5000 ? 'Silver Tier' : 'Bronze Tier';
+                                    $leaderTier = max((int) ($leader->points ?? 0), (int) ($leader->total_points ?? 0)) >= 10000 ? 'Silver Tier' : 'Bronze Tier';
                                 @endphp
 
                                 <div class="relative rounded-2xl p-5 border-2 transition {{ $rank === 1 ? 'bg-eco-cream/80 border-amber-400 shadow-md md:-mt-3' : 'bg-gray-50/70 border-eco-sage/30' }} {{ $isCurrentUser ? 'ring-2 ring-eco-dark' : '' }}">
@@ -388,7 +376,7 @@
                                         @php
                                             $rankNum = $idx + 4;
                                             $isMe = $member->id === $user->id;
-                                            $memberSilver = ($member->total_points ?? 0) >= 5000;
+                                            $memberSilver = max((int) ($member->points ?? 0), (int) ($member->total_points ?? 0)) >= 10000;
                                         @endphp
                                         <tr class="{{ $isMe ? 'bg-eco-cream/70 font-semibold' : 'hover:bg-gray-50' }} transition">
                                             <td class="py-3.5 px-4 font-heading font-bold text-eco-dark">#{{ $rankNum }}</td>

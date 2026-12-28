@@ -15,17 +15,56 @@
             @endif
 
             @php
-                // Pisahkan Drop-off dan Pickup sesuai pola di file kamu: [DROP-OFF
+                // Pisahkan Drop-off dan Pickup
                 $dropoffItems = $allPickups->filter(fn($item) => str_starts_with($item->address ?? '', '[DROP-OFF'))->values();
                 $pickupItems  = $allPickups->reject(fn($item) => str_starts_with($item->address ?? '', '[DROP-OFF'))->values();
 
-                // Bagi Pickup ke 5 Wilayah Kurir Surabaya
+                // Fungsi deteksi otomatis ke 5 zona Surabaya (arah mata angin + nama kecamatan/area)
+                $detectZone = function ($address) {
+                    $addr = strtolower($address ?? '');
+
+                    $map = [
+                        'Surabaya Barat' => [
+                            'barat', 'lakarsantri', 'citraland', 'sambikerep', 'benowo', 'pakal',
+                            'tandes', 'sukomanunggal', 'asemrowo', 'pakuwon', 'lontar', 'wiyung', 'manukan',
+                        ],
+                        'Surabaya Timur' => [
+                            'timur', 'sukolilo', 'rungkut', 'tenggilis', 'gunung anyar', 'mulyorejo',
+                            'gubeng', 'merr', 'keputih', 'manyar', 'klampis', 'nginden', 'pantai mentari',
+                        ],
+                        'Surabaya Selatan' => [
+                            'selatan', 'wonokromo', 'wonocolo', 'gayungan', 'jambangan', 'karangpilang',
+                            'sawahan', 'dukuh pakis', 'ketintang', 'ahmad yani', 'darmo', 'ngagel', 'jemursari',
+                        ],
+                        'Surabaya Utara' => [
+                            'utara', 'kenjeran', 'bulak', 'semampir', 'pabean', 'krembangan',
+                            'perak', 'tanjung perak', 'kapasan', 'sidotopo', 'ampel',
+                        ],
+                        'Surabaya Pusat' => [
+                            'pusat', 'tegalsari', 'simokerto', 'genteng', 'bubutan',
+                            'tunjungan', 'embong', 'basuki rahmat', 'pemuda', 'diponegoro',
+                        ],
+                    ];
+
+                    foreach ($map as $zone => $keywords) {
+                        foreach ($keywords as $kw) {
+                            if (str_contains($addr, $kw)) {
+                                return $zone;
+                            }
+                        }
+                    }
+
+                    // Fallback jika alamat benar-benar tidak dikenali, masuk ke Surabaya Pusat
+                    return 'Surabaya Pusat';
+                };
+
+                // Bagi Pickup ke 5 Wilayah Kurir Surabaya (tanpa tab "Lainnya")
                 $kurirZones = [
-                    'Surabaya Pusat'   => $pickupItems->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'pusat')),
-                    'Surabaya Timur'   => $pickupItems->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'timur')),
-                    'Surabaya Barat'   => $pickupItems->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'barat')),
-                    'Surabaya Selatan' => $pickupItems->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'selatan')),
-                    'Surabaya Utara'   => $pickupItems->filter(fn($p) => str_contains(strtolower($p->address ?? ''), 'utara')),
+                    'Surabaya Pusat'   => $pickupItems->filter(fn($p) => $detectZone($p->address) === 'Surabaya Pusat'),
+                    'Surabaya Timur'   => $pickupItems->filter(fn($p) => $detectZone($p->address) === 'Surabaya Timur'),
+                    'Surabaya Barat'   => $pickupItems->filter(fn($p) => $detectZone($p->address) === 'Surabaya Barat'),
+                    'Surabaya Selatan' => $pickupItems->filter(fn($p) => $detectZone($p->address) === 'Surabaya Selatan'),
+                    'Surabaya Utara'   => $pickupItems->filter(fn($p) => $detectZone($p->address) === 'Surabaya Utara'),
                 ];
             @endphp
 
@@ -51,7 +90,10 @@
                                 class="rounded-xl border-gray-300 focus:border-eco-dark focus:ring-eco-dark text-xs py-2 px-3 font-semibold text-eco-dark">
                             <option value="all">Semua Status</option>
                             <option value="pending">Pending / Diproses</option>
+                            <option value="menunggu_konfirmasi_reschedule">Menunggu Konfirmasi</option>
+                            <option value="dijadwalkan_ulang">Dijadwalkan Ulang</option>
                             <option value="selesai">Selesai</option>
+                            <option value="dibatalkan">Dibatalkan</option>
                         </select>
                         @include('admin.dropoff-modal')
                     </div>
@@ -104,9 +146,8 @@
                                     $displaySub = $isGuest ? 'Tamu (Belum Terdaftar)' : ($item->user->email ?? '-');
                                 @endphp
 
-                                
                                 <tr class="hover:bg-eco-cream/40 transition request-row"
-                                    data-status="{{ $isDone ? 'selesai' : 'pending' }}"
+                                    data-status="{{ $isDone ? 'selesai' : (in_array($item->status, ['dibatalkan']) ? 'dibatalkan' : ($item->status === 'menunggu_konfirmasi_reschedule' ? 'menunggu_konfirmasi_reschedule' : ($item->status === 'dijadwalkan_ulang' ? 'dijadwalkan_ulang' : 'pending'))) }}"
                                     data-search="{{ strtolower(($displayName ?? '') . ' ' . $item->address . ' ' . $item->waste_type) }}">
                                     <td class="py-3.5 px-3 whitespace-nowrap text-gray-500 font-medium">
                                         {{ $item->created_at ? $item->created_at->format('d M Y, H:i') : '-' }}
@@ -137,9 +178,21 @@
                                                     ⚠ Telat Konfirmasi: {{ $item->late_completion_reason }}
                                                 </p>
                                             @endif
+                                        @elseif ($item->status === 'menunggu_konfirmasi_reschedule')
+                                            <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-extrabold text-[11px]">
+                                                📅 Menunggu Konfirmasi Reschedule
+                                            </span>
+                                        @elseif ($item->status === 'dijadwalkan_ulang')
+                                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-extrabold text-[11px]">
+                                                🔄 Dijadwalkan Ulang
+                                            </span>
+                                        @elseif (in_array($item->status, ['dibatalkan', 'cancelled', 'ditolak', 'rejected']))
+                                            <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[11px]">
+                                                ❌ Dibatalkan
+                                            </span>
                                         @else
                                             <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px]">
-                                                ⏳ {{ ucfirst($item->status) }}
+                                                ⏳ {{ ucfirst(str_replace('_', ' ', $item->status)) }}
                                             </span>
                                         @endif
                                     </td>
@@ -211,7 +264,7 @@
                                             $isDone = in_array($item->status, ['selesai', 'completed']);
                                         @endphp
                                         <tr class="hover:bg-eco-cream/40 transition request-row"
-                                            data-status="{{ $isDone ? 'selesai' : 'pending' }}"
+                                            data-status="{{ $isDone ? 'selesai' : (in_array($item->status, ['dibatalkan']) ? 'dibatalkan' : ($item->status === 'menunggu_konfirmasi_reschedule' ? 'menunggu_konfirmasi_reschedule' : ($item->status === 'dijadwalkan_ulang' ? 'dijadwalkan_ulang' : 'pending'))) }}"
                                             data-search="{{ strtolower(($item->user->name ?? '') . ' ' . $item->address . ' ' . $item->waste_type) }}">
                                             <td class="py-3.5 px-3 whitespace-nowrap text-gray-500 font-medium">
                                                 {{ $item->created_at ? $item->created_at->format('d M Y, H:i') : '-' }}
@@ -239,9 +292,21 @@
                                                             ⚠ Telat Konfirmasi: {{ $item->late_completion_reason }}
                                                         </p>
                                                     @endif
+                                                @elseif ($item->status === 'menunggu_konfirmasi_reschedule')
+                                                    <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-extrabold text-[11px]">
+                                                        📅 Menunggu Konfirmasi Reschedule
+                                                    </span>
+                                                @elseif ($item->status === 'dijadwalkan_ulang')
+                                                    <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-extrabold text-[11px]">
+                                                        🔄 Dijadwalkan Ulang
+                                                    </span>
+                                                @elseif (in_array($item->status, ['dibatalkan', 'cancelled', 'ditolak', 'rejected']))
+                                                    <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[11px]">
+                                                        ❌ Dibatalkan
+                                                    </span>
                                                 @else
                                                     <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px]">
-                                                        ⏳ {{ ucfirst($item->status) }}
+                                                        ⏳ {{ ucfirst(str_replace('_', ' ', $item->status)) }}
                                                     </span>
                                                 @endif
                                             </td>
@@ -297,7 +362,7 @@
                                     $displaySub = $isGuest ? 'Tamu (Belum Terdaftar)' : ($item->user->email ?? '');
                                 @endphp
                                 <tr class="hover:bg-eco-cream/40 transition request-row"
-                                    data-status="{{ $isDone ? 'selesai' : 'pending' }}"
+                                    data-status="{{ $isDone ? 'selesai' : (in_array($item->status, ['dibatalkan']) ? 'dibatalkan' : ($item->status === 'menunggu_konfirmasi_reschedule' ? 'menunggu_konfirmasi_reschedule' : ($item->status === 'dijadwalkan_ulang' ? 'dijadwalkan_ulang' : 'pending'))) }}"
                                     data-search="{{ strtolower($displayName . ' ' . $item->address . ' ' . $item->waste_type) }}">
                                     <td class="py-3.5 px-3 whitespace-nowrap text-gray-500 font-medium">
                                         {{ $item->created_at ? $item->created_at->format('d M Y, H:i') : '-' }}
@@ -323,9 +388,21 @@
                                             <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">
                                                 ✓ Selesai
                                             </span>
+                                        @elseif ($item->status === 'menunggu_konfirmasi_reschedule')
+                                            <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-extrabold text-[11px]">
+                                                📅 Menunggu Konfirmasi Reschedule
+                                            </span>
+                                        @elseif ($item->status === 'dijadwalkan_ulang')
+                                            <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-extrabold text-[11px]">
+                                                🔄 Dijadwalkan Ulang
+                                            </span>
+                                        @elseif (in_array($item->status, ['dibatalkan', 'cancelled', 'ditolak', 'rejected']))
+                                            <span class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[11px]">
+                                                ❌ Dibatalkan
+                                            </span>
                                         @else
                                             <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-[11px]">
-                                                ⏳ {{ ucfirst($item->status) }}
+                                                ⏳ {{ ucfirst(str_replace('_', ' ', $item->status)) }}
                                             </span>
                                         @endif
                                     </td>

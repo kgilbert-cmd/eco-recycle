@@ -21,17 +21,16 @@
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 
         <!-- Animasi Background Eco-Recycle -->
-        <!-- Animasi Background Eco-Recycle -->
         <style>
             .eco-bg-layer {
                 position: fixed;
-                top: 165px; /* Mulai tepat di bawah navbar + header */
+                top: 165px; 
                 left: 0;
                 right: 0;
                 bottom: 0;
                 overflow: hidden;
                 pointer-events: none;
-                z-index: 1; /* Di atas background krem, tapi di belakang kartu/teks */
+                z-index: 1; 
             }
 
             .eco-float {
@@ -49,7 +48,7 @@
                     opacity: 0;
                 }
                 10% {
-                    opacity: 0.65; /* Lebih jelas kelihatan */
+                    opacity: 0.65; 
                 }
                 85% {
                     opacity: 0.65;
@@ -71,11 +70,10 @@
         </style>
         @include('partials.cursor')
     </head>
-    <body class="font-sans antialiased bg-eco-cream">
+
+    <body class="font-sans antialiased bg-eco-cream overflow-x-hidden">
         <!-- Background Animasi Eco-Recycle -->
-        <!-- Background Animasi Eco-Recycle (Versi Rame) -->
         <div class="eco-bg-layer" aria-hidden="true">
-            <!-- Bulat-bulat bokeh hijau, sage & krem (lebih banyak & bervariasi) -->
             <div class="eco-float" style="left: 3%;  width: 95px;  height: 95px;  background: rgba(139,184,130,0.45); filter: blur(6px); animation-duration: 14s; animation-delay: 0s;"></div>
             <div class="eco-float" style="left: 14%; width: 55px;  height: 55px;  background: rgba(46,83,57,0.22);   filter: blur(4px); animation-duration: 17s; animation-delay: -5s;"></div>
             <div class="eco-float" style="left: 24%; width: 80px;  height: 80px;  background: rgba(217,197,137,0.55); filter: blur(5px); animation-duration: 19s; animation-delay: -9s;"></div>
@@ -86,7 +84,6 @@
             <div class="eco-float" style="left: 85%; width: 90px;  height: 90px;  background: rgba(217,197,137,0.50); filter: blur(6px); animation-duration: 18s; animation-delay: -1s;"></div>
             <div class="eco-float" style="left: 94%; width: 65px;  height: 65px;  background: rgba(46,83,57,0.25);   filter: blur(4px); animation-duration: 20s; animation-delay: -12s;"></div>
 
-            <!-- Emoji daur ulang & lingkungan (14 item menyebar rata) -->
             <span class="eco-float" style="left: 5%;  font-size: 28px; animation-duration: 13s; animation-delay: -1s;">♻️</span>
             <span class="eco-float" style="left: 11%; font-size: 22px; animation-duration: 16s; animation-delay: -7s;">🍃</span>
             <span class="eco-float" style="left: 18%; font-size: 26px; animation-duration: 14s; animation-delay: -3s;">🌱</span>
@@ -103,7 +100,7 @@
             <span class="eco-float" style="left: 95%; font-size: 24px; animation-duration: 14s; animation-delay: -3s;">♻️</span>
         </div>
 
-        <div class="relative z-10 min-h-screen">
+        <div class="relative z-10 min-h-screen overflow-x-hidden">
             @include('layouts.navigation')
 
             <!-- Page Heading -->
