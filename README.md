@@ -11,10 +11,38 @@ Gunakan akun berikut untuk mencoba setiap peran (role) di aplikasi:
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **Pribadi (Customer)** | `isi-email-customer` | `isi-password` |
-| **Mitra Kurir** | `isi-email-kurir` | `isi-password` |
-| **Mitra Kafe** | `isi-email-kafe` | `isi-password` |
-| **Admin** | `isi-email-admin` | `isi-password` |
+| **Pribadi (Customer)** | `bryanhartono@gmail.com` | `password123` |
+| **Mitra Kurir Pusat** | `kurir.pusat@ecorecycle.id` | `password` |
+| **Mitra Kurir Timur** | `kurir.timur@ecorecycle.id` | `password` |
+| **Mitra Kurir Barat** | `kurir.barat@ecorecycle.id` | `password` |
+| **Mitra Kurir Selatan** | `kurir.selatan@ecorecycle.id` | `password` |
+| **Mitra Kurir Utara** | `kurir.utara@ecorecycle.id` | `password` |
+| **Mitra Kafe** | `maisonkafe@gmail.com` | `password123` |
+| **Admin** | `admin@ecorecycle.id` | `password123` |
+
+## Cara Menggunakan Website (Step-by-Step)
+
+### 1. Pribadi (Customer)
+1. **Login / Daftar:** Masuk menggunakan akun Customer di halaman login.
+2. **Pilih Jenis & Jadwal Sampah:** Tentukan jenis sampah yang sudah dipilah, lalu jadwalkan penjemputan (*pickup*) atau pengantaran (*drop-off*).
+3. **Kumpulkan Poin:** Setelah setoran sampah diverifikasi dan selesai, poin akan otomatis masuk ke saldo akunmu.
+4. **Tukar Voucher:** Buka menu **Katalog Voucher & Reward**, pilih kafe mitra (bisa gunakan **Filter Kafe**), lalu klik **Tukar Voucher**.
+5. **Gunakan Voucher:** Tunjukkan voucher yang sudah ditukar ke kasir kafe mitra saat membeli minuman dengan Eco-Cup.
+
+### 2. Mitra Kurir
+1. **Login:** Masuk menggunakan akun Mitra Kurir.
+2. **Cek Tugas Jemput:** Lihat daftar permintaan penjemputan (*pickup*) sampah dari Customer.
+3. **Proses & Verifikasi:** Datangi lokasi Customer, terima/timbang sampah yang sudah dipilah, lalu perbarui status pesanan hingga selesai agar poin masuk ke akun Customer.
+
+### 3. Mitra Kafe
+1. **Login:** Masuk menggunakan akun Mitra Kafe.
+2. **Kelola Voucher:** Tambahkan atau atur voucher promo Eco-Cup beserta jumlah poin yang dibutuhkan dan masa berlakunya.
+3. **Validasi Penukaran:** Verifikasi voucher yang ditunjukkan oleh Customer saat melakukan transaksi di kafe.
+
+### 4. Admin
+1. **Login:** Masuk menggunakan akun Admin.
+2. **Monitoring Sistem:** Pantau aktivitas pengguna, mitra kurir, mitra kafe, serta transaksi penukaran voucher secara menyeluruh.
+3. **Manajemen Data:** Kelola data pengguna, mitra, dan katalog reward agar ekosistem berjalan lancar.
 
 ## Fitur Utama
 * **Multi-Role Dashboard:** Antarmuka terpisah untuk **Pribadi (Customer)**, **Mitra Kurir**, **Mitra Kafe**, dan **Admin**.
@@ -72,4 +100,12 @@ Gunakan akun berikut untuk mencoba setiap peran (role) di aplikasi:
    ```bash
    npm run build
    ```
-   *(Pengguna
+   *(Pengguna Windows PowerShell yang terkena blokir script dapat memakai `npm.cmd run build`).*
+
+6. **Bersihkan cache (opsional jika tampilan belum berubah):**
+   ```bash
+   php artisan optimize:clear
+   ```
+
+7. **Akses aplikasi:**
+   Buka melalui Laravel Herd (`http://eco-recycle.test`) atau jalankan `php artisan serve`.
