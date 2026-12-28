@@ -30,7 +30,7 @@ Saat pertama kali membuka [https://eco-recycle.my.id](https://eco-recycle.my.id)
 2. **Apa itu Eco-Recycle & Kalkulator Pengurangan Emisi Karbon:**  
    Geser slider berat untuk **Plastik PET**, **Kardus & Kertas**, **Kaleng & Logam**, dan **Botol Kaca** untuk melihat simulasi total sampah (kg), pengurangan emisi karbon ($\text{CO}_2\text{e}$), estimasi setara serapan pohon, penghematan emisi motor, dan bonus poin secara *real-time*.
 3. **Program 3R (Recycle, Reduce, Reuse):**  
-   Pelajari tiga aksi nyata yang tersedia: penjemputan terjadwal (*Pickup Rumah* `7–20 kg` / *Drop-off Eco-Hub* `0.1–100 kg`), promo **Eco-Cup & Voucher Kafe** (akses **Bronze Tier** & **Silver Tier** untuk `5.000+ Pts`), serta tips penggunaan ulang kemasan.
+   Pelajari tiga aksi nyata yang tersedia: penjemputan terjadwal (*Pickup Rumah* `7–20 kg` / *Drop-off Eco-Hub* `0.1–100 kg`), promo **Eco-Cup & Voucher Kafe** (akses **Bronze Tier** & **Silver Tier** untuk `10.000+ Pts`), serta tips penggunaan ulang kemasan.
 4. **Estimasi Poin per Kilogram & 3 Langkah Setor Sampah:**  
    Cek tarif penukaran poin transparan per kategori:
    - **Plastik:** `500 Pts / kg`
@@ -48,7 +48,7 @@ Saat pertama kali membuka [https://eco-recycle.my.id](https://eco-recycle.my.id)
 
 #### 1. Warga (Customer)
 1. **Login / Daftar:** Klik **`Masuk`** atau **`Daftar Warga`** di navbar landing page.
-2. **Cek Saldo Poin & Status Tier:** Di bagian atas dashboard warga, pengguna dapat melihat total **Saldo Poin Eco-Recycle** dan status tier saat ini (**Bronze Tier** di bawah `5.000 Pts` lengkap dengan *progress bar*, atau **Silver Tier** untuk `5.000+ Pts` dengan akses penuh ke semua voucher). Tersedia juga tombol cepat **`+ Jadwalkan Setor`**, **`+ Setor Sampah`**, dan **`Tukar Poin`**.
+2. **Cek Saldo Poin & Status Tier:** Di bagian atas dashboard warga, pengguna dapat melihat total **Saldo Poin Eco-Recycle** dan status tier saat ini (**Bronze Tier** di bawah `5.000 Pts` lengkap dengan *progress bar*, atau **Silver Tier** untuk `10.000+ Pts` dengan akses penuh ke semua voucher). Tersedia juga tombol cepat **`+ Jadwalkan Setor`**, **`+ Setor Sampah`**, dan **`Tukar Poin`**.
 3. **Pilih Aksi Ramah Lingkungan:**
    - **Penjemputan Sampah (Recycle):** Klik **`+ Setor Sekarang`** untuk memilah sampah anorganik dan memilih metode pengantaran ke **Eco-Hub Surabaya Barat (Drop-off)** atau penjemputan oleh kurir keliling **(Pickup)**. Klik **`Riwayat`** untuk memantau status dan histori setoran.
    - **Eco-Cup & Reward (Reduce):** Klik **`Katalog Voucher`** untuk menukarkan poin dengan voucher potongan harga minuman di kafe mitra (tersedia fitur **Filter Kafe**), atau klik **`Scan QR`** di kasir kafe mitra untuk langsung mendapatkan voucher saat membawa tumbler sendiri (*BYOT*).
