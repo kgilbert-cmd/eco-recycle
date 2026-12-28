@@ -19,9 +19,58 @@
         h1, h2, h3, h4, .font-heading {
             font-family: 'Outfit', sans-serif;
         }
-    </style>
+
+
+    .eco-section-bg {
+        position: absolute; /* Menempel di halaman, BUKAN ikut layar saat di-scroll */
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0; /* Otomatis memanjang dari paling atas sampai footer paling bawah */
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0; /* Di atas background, tapi di belakang teks/tombol (z-10) */
+    }
+
+    .eco-section-float {
+        position: absolute;
+        top: -80px;
+        border-radius: 9999px;
+        animation-name: ecoPageFall;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+    }
+
+    @keyframes ecoPageFall {
+        0% {
+            top: -5%;
+            transform: rotate(0deg);
+            opacity: 0;
+        }
+        5% {
+            opacity: 0.65;
+        }
+        95% {
+            opacity: 0.65;
+        }
+        100% {
+            top: 102%; /* Jatuh full sampai melewati footer paling bawah */
+            transform: rotate(360deg);
+            opacity: 0;
+        }
+    }
+
+    body {
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size:24px'><text y='24'>🍃</text></svg>") 4 4, auto;
+        }
+
+        /* Saat hover tombol atau link, berubah jadi icon daur ulang */
+        a, button, [role="button"], select, input[type="range"] {
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size:24px'><text y='24'>♻️</text></svg>") 12 12, pointer;
+        }
+</style>
 </head>
-<body class="bg-eco-cream text-eco-dark antialiased selection:bg-eco-sage selection:text-eco-dark">
+<body class="relative bg-eco-cream text-eco-dark antialiased selection:bg-eco-sage selection:text-eco-dark">
 
     @php
         $topLeaders = collect();
@@ -346,7 +395,35 @@
 
     <!-- BAGIAN 2: PENJELASAN APA ITU ECO-RECYCLE? + KALKULATOR SIMULASI EMISI KARBON -->
     <section id="tentang" class="py-14 sm:py-20 scroll-mt-20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="eco-section-bg" aria-hidden="true">
+            <!-- Bulat-bulat bokeh hijau, sage & krem menyebar penuh -->
+            <div class="eco-section-float" style="left: 4%;  width: 95px;  height: 95px;  background: rgba(139,184,130,0.45); filter: blur(6px); animation-duration: 28s; animation-delay: -2s;"></div>
+            <div class="eco-section-float" style="left: 18%; width: 65px;  height: 65px;  background: rgba(217,197,137,0.55); filter: blur(4px); animation-duration: 34s; animation-delay: -14s;"></div>
+            <div class="eco-section-float" style="left: 32%; width: 110px; height: 110px; background: rgba(46,83,57,0.18);   filter: blur(8px); animation-duration: 38s; animation-delay: -8s;"></div>
+            <div class="eco-section-float" style="left: 46%; width: 75px;  height: 75px;  background: rgba(139,184,130,0.40); filter: blur(5px); animation-duration: 30s; animation-delay: -20s;"></div>
+            <div class="eco-section-float" style="left: 60%; width: 120px; height: 120px; background: rgba(217,197,137,0.50); filter: blur(8px); animation-duration: 40s; animation-delay: -5s;"></div>
+            <div class="eco-section-float" style="left: 74%; width: 70px;  height: 70px;  background: rgba(46,83,57,0.20);   filter: blur(5px); animation-duration: 32s; animation-delay: -18s;"></div>
+            <div class="eco-section-float" style="left: 86%; width: 90px;  height: 90px;  background: rgba(139,184,130,0.45); filter: blur(6px); animation-duration: 27s; animation-delay: -11s;"></div>
+            <div class="eco-section-float" style="left: 94%; width: 60px;  height: 60px;  background: rgba(217,197,137,0.50); filter: blur(4px); animation-duration: 36s; animation-delay: -24s;"></div>
+
+            <!-- Emoji daur ulang (Pinggir Kiri) -->
+            <span class="eco-section-float" style="left: 3%;  font-size: 26px; animation-duration: 26s; animation-delay: -3s;">♻️</span>
+            <span class="eco-section-float" style="left: 10%; font-size: 22px; animation-duration: 32s; animation-delay: -16s;">🍃</span>
+            <span class="eco-section-float" style="left: 17%; font-size: 25px; animation-duration: 29s; animation-delay: -9s;">🌱</span>
+
+            <!-- Emoji daur ulang (Tengah-tengah) -->
+            <span class="eco-section-float" style="left: 27%; font-size: 24px; animation-duration: 35s; animation-delay: -21s;">🌿</span>
+            <span class="eco-section-float" style="left: 38%; font-size: 27px; animation-duration: 28s; animation-delay: -6s;">📦</span>
+            <span class="eco-section-float" style="left: 48%; font-size: 24px; animation-duration: 39s; animation-delay: -15s;">♻️</span>
+            <span class="eco-section-float" style="left: 58%; font-size: 26px; animation-duration: 31s; animation-delay: -25s;">🥤</span>
+            <span class="eco-section-float" style="left: 69%; font-size: 24px; animation-duration: 33s; animation-delay: -10s;">🍃</span>
+
+            <!-- Emoji daur ulang (Pinggir Kanan) -->
+            <span class="eco-section-float" style="left: 79%; font-size: 27px; animation-duration: 27s; animation-delay: -19s;">🌍</span>
+            <span class="eco-section-float" style="left: 88%; font-size: 23px; animation-duration: 34s; animation-delay: -4s;">🌱</span>
+            <span class="eco-section-float" style="left: 95%; font-size: 25px; animation-duration: 30s; animation-delay: -13s;">♻️</span>
+        </div>
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="bg-white rounded-[2rem] p-7 sm:p-10 lg:p-12 border border-eco-sage/35 shadow-sm">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
 
@@ -623,7 +700,7 @@
     <!-- BAGIAN 3: PILAR PROGRAM 3R -->
     <section id="program" class="py-14 bg-white border-y border-eco-sage/25 scroll-mt-20">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-2xl mx-auto mb-12">
+            <div class="relative z-10 text-center max-w-2xl mx-auto mb-12">
                 <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-800">Ekosistem Sirkular</span>
                 <h2 class="font-heading font-extrabold text-2xl sm:text-4xl text-eco-dark mt-2">
                     3 Aksi Nyata untuk Surabaya Lebih Bersih
@@ -633,7 +710,7 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-7">
+            <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-7">
                 <!-- 01. Recycle (Fitur Utama) -->
                 <div class="p-7 rounded-3xl bg-eco-cream/50 border border-eco-sage/40 flex flex-col justify-between hover:shadow-md transition">
                     <div>
@@ -730,7 +807,7 @@
                 </div>
 
                 <!-- Keempat kartu dibuat seragam: border-transparent di awal, lalu muncul border hijau (hover:border-eco-sage / hover:ring-2) saat di-hover -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     <!-- Plastik -->
                     <div class="group bg-white p-6 rounded-3xl border-2 border-transparent hover:border-eco-sage hover:-translate-y-1 hover:shadow-md transition-all duration-200 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
@@ -742,7 +819,7 @@
                     </div>
 
                     <!-- Kertas & Kardus -->
-                    <div class="group bg-white p-6 rounded-3xl border-2 border-transparent hover:border-eco-sage hover:-translate-y-1 hover:shadow-md transition-all duration-200 shadow-sm">
+                    <div class="relative z-10 group bg-white p-6 rounded-3xl border-2 border-transparent hover:border-eco-sage hover:-translate-y-1 hover:shadow-md transition-all duration-200 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <span class="text-3xl group-hover:scale-110 transition-transform duration-200">📦</span>
                             <span class="px-3 py-1 rounded-full bg-eco-cream group-hover:bg-eco-dark text-eco-dark group-hover:text-eco-cream font-extrabold text-xs transition-colors">300 Pts / kg</span>
@@ -752,7 +829,7 @@
                     </div>
 
                     <!-- Logam & Kaleng (Sudah dihapus ring-2 permanennya & disamakan dengan kartu lainnya) -->
-                    <div class="group bg-white p-6 rounded-3xl border-2 border-transparent hover:border-eco-sage hover:-translate-y-1 hover:shadow-md transition-all duration-200 shadow-sm">
+                    <div class="relative z-10 group bg-white p-6 rounded-3xl border-2 border-transparent hover:border-eco-sage hover:-translate-y-1 hover:shadow-md transition-all duration-200 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <span class="text-3xl group-hover:scale-110 transition-transform duration-200">🥫</span>
                             <span class="px-3 py-1 rounded-full bg-eco-cream group-hover:bg-eco-dark text-eco-dark group-hover:text-eco-cream font-extrabold text-xs transition-colors">800 Pts / kg</span>
@@ -762,7 +839,7 @@
                     </div>
 
                     <!-- Kaca / Botol -->
-                    <div class="group bg-white p-6 rounded-3xl border-2 border-transparent hover:border-eco-sage hover:-translate-y-1 hover:shadow-md transition-all duration-200 shadow-sm">
+                    <div class="relative z-10 group bg-white p-6 rounded-3xl border-2 border-transparent hover:border-eco-sage hover:-translate-y-1 hover:shadow-md transition-all duration-200 shadow-sm">
                         <div class="flex items-center justify-between mb-4">
                             <span class="text-3xl group-hover:scale-110 transition-transform duration-200">🍾</span>
                             <span class="px-3 py-1 rounded-full bg-eco-cream group-hover:bg-eco-dark text-eco-dark group-hover:text-eco-cream font-extrabold text-xs transition-colors">400 Pts / kg</span>
@@ -774,7 +851,7 @@
             </div>
 
             <!-- Cara Kerja 3 Langkah (Nomor 1, 2, dan 3 seragam hijau tua) -->
-            <div id="cara-kerja" class="bg-white p-8 sm:p-10 rounded-[2rem] border border-eco-sage/30 shadow-sm">
+            <div id="cara-kerja" class="relative z-10 bg-white p-8 sm:p-10 rounded-[2rem] border border-eco-sage/30 shadow-sm">
                 <div class="text-center max-w-xl mx-auto mb-10">
                     <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-800">Mudah & Terpantau</span>
                     <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-eco-dark mt-1">
@@ -819,7 +896,7 @@
     </section>
 
     <!-- BAGIAN 5: CUPLIKAN LEADERBOARD WARGA -->
-    <section id="leaderboard" class="pb-16 scroll-mt-24">
+    <section id="leaderboard" class="relative z-10 pb-16 scroll-mt-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="bg-eco-dark text-white rounded-[2rem] p-8 sm:p-10 shadow-lg border border-eco-sage/20">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
