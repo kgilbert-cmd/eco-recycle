@@ -126,9 +126,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
             elseif (str_contains($email, 'selatan'))  $myZone = 'Selatan';
             elseif (str_contains($email, 'utara'))    $myZone = 'Utara';
 
-            // Filter: kurir HANYA melihat penjemputan di zonanya sendiri
+            $selectedDate = request('tanggal', now()->toDateString());
             $myPickups = Pickup::with('user')
-                ->where('address', 'like', "%Surabaya {$myZone}%")
+                ->where('address', 'like', "%{$myZone}%")
+                ->whereDate('pickup_date', $selectedDate)
                 ->orderByDesc('created_at')
                 ->get();
 
@@ -234,6 +235,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
             return back()->with('success', "Permintaan pemindahan jadwal ke {$request->proposed_date} ({$request->proposed_session}) berhasil dikirim ke customer.");
         })->name('kurir.pickups.reschedule');
+
+        Route::patch('/mitra-kurir/pickups/{pickup}/reschedule', [PickupController::class, 'reschedule'])->name('kurir.pickups.reschedule');
     });
 
     // --- FITUR MITRA KAFE ---
@@ -257,7 +260,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
             return back()->with('success', 'Promo QR Bawa Tumbler berhasil diperbarui!');
         })->name('kafe.tumbler.promo.update');
 
-        // CRUD Voucher oleh Mitra Kafe
         Route::post('/mitra-kafe/vouchers', [VoucherController::class, 'storeByCafe'])->name('cafe.vouchers.store');
         Route::put('/mitra-kafe/vouchers/{voucher}', [VoucherController::class, 'updateByCafe'])->name('cafe.vouchers.update');
         Route::delete('/mitra-kafe/vouchers/{voucher}', [VoucherController::class, 'destroyByCafe'])->name('cafe.vouchers.destroy');
@@ -294,6 +296,7 @@ Route::post('/gabung-kafe', function (Request $request) {
 
     $validated['password'] = Hash::make($validated['password']);
 
+    
     CafePartnership::updateOrCreate(
         ['email' => $validated['email']],
         array_merge($validated, ['status' => 'pending'])
@@ -302,6 +305,7 @@ Route::post('/gabung-kafe', function (Request $request) {
     return redirect()->route('cafe-join.create')
         ->with('success', 'Pengajuan kerja sama berhasil dikirim! Setelah disetujui Admin, Anda dapat langsung login menggunakan email dan password yang Anda daftarkan.');
 })->name('cafe-join.store');
+
 
 // --- FITUR ADMIN ECO-RECYCLE ---
 Route::middleware('role:admin')->group(function () {

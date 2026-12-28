@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Pickup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
+use App\Mail\PickupRescheduledMail;
+use Illuminate\Support\Facades\Mail;
 
 class PickupController extends Controller
 {
@@ -40,41 +43,82 @@ class PickupController extends Controller
             : null;
 
         $userId = auth()->id();
-        $pickupDate = $request->pickup_date ?? now()->toDateString();
-        $session = $request->session ?? 'Sesi Pagi'; // sesuaikan dengan nama input sesi di form kamu
-
-        // Hitung total berat yang sudah diajukan customer pada tanggal & sesi yang sama (selain yang dibatalkan/ditolak)
-        $existingWeight = \App\Models\Pickup::where('user_id', $userId)
-            ->whereDate('pickup_date', $pickupDate)
-            ->where('notes', 'like', "%{$session}%")
-            ->whereNotIn('status', ['dibatalkan', 'cancelled', 'ditolak', 'rejected'])
-            ->sum('estimated_weight');
-
+        $startDate = Carbon::parse($request->pickup_date ?? now()->toDateString());
+        $session = $request->session ?? 'Sesi Pagi';
         $newWeight = (float) $request->estimated_weight;
 
-        if (($existingWeight + $newWeight) > 20) {
-            $sisa = max(0, 20 - $existingWeight);
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'estimated_weight' => "Kuota penjemputan {$session} pada {$pickupDate} sudah penuh / melebihi batas 20 kg. Sisa kuota Anda: {$sisa} kg."
-                ]);
-        }
-        
-        Pickup::create([
-            'user_id'          => Auth::id(),
-            'waste_type'       => $request->waste_type,
-            'estimated_weight' => $request->estimated_weight,
-            'address'          => $request->address,
-            'notes'            => $request->notes,
-            'status'           => 'pending',
-            'pickup_date'      => $request->pickup_date,
-            'is_recurring'     => $isRecurring,
-            'recurring_days'   => $recurringDays,
-            'skipped_dates'    => [],
-        ]);
+        // 1. Kumpulkan semua tanggal yang akan dijadwalkan
+        $datesToCreate = [];
 
-        return redirect()->route('pickups.index')->with('success', 'Pengajuan setor sampah berhasil dikirim!');
+        if ($isRecurring) {
+            // Generate jadwal rutin untuk 30 hari ke depan dari tanggal mulai
+            $endDate = $startDate->copy()->addDays(30);
+
+            for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+                // dayOfWeekIso: 1 = Senin ... 7 = Minggu (sesuai validasi between:1,7 kamu)
+                if ($recurringDays === null || in_array($date->dayOfWeekIso, $recurringDays)) {
+                    $datesToCreate[] = $date->toDateString();
+                }
+            }
+        } else {
+            // Jika bukan rutin, hanya 1 tanggal
+            $datesToCreate[] = $startDate->toDateString();
+        }
+
+        // 2. Cek batas maksimal 20 kg untuk SETIAP tanggal yang akan dibuat
+        foreach ($datesToCreate as $tgl) {
+            $alreadyExists = Pickup::where('user_id', $userId)
+                ->whereDate('pickup_date', $tgl)
+                ->where('notes', 'like', "%{$session}%")
+                ->whereNotIn('status', ['dibatalkan', 'cancelled', 'ditolak', 'rejected'])
+                ->exists();
+
+            if ($alreadyExists) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'pickup_date' => "Anda sudah memiliki jadwal penjemputan {$session} pada tanggal {$tgl}."
+                    ]);
+            }
+            
+            $existingWeight = Pickup::where('user_id', $userId)
+                ->whereDate('pickup_date', $tgl)
+                ->where('notes', 'like', "%{$session}%")
+                ->whereNotIn('status', ['dibatalkan', 'cancelled', 'ditolak', 'rejected'])
+                ->sum('estimated_weight');
+
+            if (($existingWeight + $newWeight) > 20) {
+                $sisa = max(0, 20 - $existingWeight);
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'estimated_weight' => "Kuota penjemputan {$session} pada tanggal {$tgl} melebihi batas 20 kg. Sisa kuota di tanggal tersebut: {$sisa} kg."
+                    ]);
+            }
+        }
+
+        // 3. Simpan semua jadwal ke database
+        foreach ($datesToCreate as $tgl) {
+            Pickup::create([
+                'user_id'          => Auth::id(),
+                'waste_type'       => $request->waste_type,
+                'estimated_weight' => $newWeight,
+                'address'          => $request->address,
+                'notes'            => $request->notes,
+                'status'           => 'pending',
+                'pickup_date'      => $tgl,
+                'is_recurring'     => $isRecurring,
+                'recurring_days'   => $recurringDays,
+                'skipped_dates'    => [],
+            ]);
+        }
+
+        $jumlah = count($datesToCreate);
+        $pesan = $isRecurring
+            ? "Berhasil menjadwalkan {$jumlah} penjemputan rutin untuk 30 hari ke depan!"
+            : "Pengajuan setor sampah berhasil dikirim!";
+
+        return redirect()->route('pickups.index')->with('success', $pesan);
     }
 
     // 4. Menampilkan daftar seluruh antrean pengajuan sampah untuk Mitra Kurir
@@ -163,7 +207,6 @@ class PickupController extends Controller
             'notes'              => 'nullable|string',
         ]);
 
-        // Cek apakah admin memilih user terdaftar dari format "Nama (email@domain.com)"
         $rawName = trim($request->customer_name);
         $user = null;
         if (preg_match('/\(([^)]+@[^)]+)\)$/', $rawName, $matches)) {
@@ -225,5 +268,33 @@ class PickupController extends Controller
         }
 
         return back()->with('success', 'Setoran drop-off berhasil dicatat (' . $totalWeight . ' kg)!');
+    }
+
+    // 8. Kurir: Reschedule jadwal penjemputan & kirim notifikasi email ke customer
+    public function reschedule(Request $request, Pickup $pickup)
+    {
+        $request->validate([
+            'new_pickup_date' => 'required|date|after_or_equal:today',
+            'reason'          => 'required|string|max:500',
+        ]);
+
+        // Update tanggal penjemputan & catat alasan reschedule di notes
+        $catatanBaru = trim(($pickup->notes ? $pickup->notes . ' | ' : '') . '[RESCHEDULE: ' . $request->reason . ']');
+
+        $pickup->update([
+            'pickup_date' => $request->new_pickup_date,
+            'notes'       => $catatanBaru,
+        ]);
+
+        // Kirim email notifikasi ke customer jika emailnya tersedia
+        if ($pickup->user && $pickup->user->email) {
+            $formattedDate = Carbon::parse($request->new_pickup_date)->translatedFormat('l, d F Y');
+
+            Mail::to($pickup->user->email)->send(
+                new PickupRescheduledMail($pickup, $formattedDate, $request->reason)
+            );
+        }
+
+        return back()->with('success', 'Jadwal berhasil di-reschedule dan notifikasi email telah dikirim ke customer!');
     }
 }

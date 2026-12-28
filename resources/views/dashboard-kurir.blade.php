@@ -139,7 +139,7 @@
         $selectedCarbon = \Carbon\Carbon::parse($selectedDate);
         $selectedWeekday = $selectedCarbon->isoWeekday(); // 1=Senin ... 7=Minggu
 
-        $activePickupsOnDate = $enrichedPickups->filter(function ($item) use ($selectedDate, $selectedWeekday) {
+        $activePickupsOnDate = $enrichedPickups->filter(function ($item) use ($selectedDate) {
             // Jika tanggal ini diliburkan customer, sembunyikan dari kurir
             $skipped = $item->skipped_dates ?? [];
             if (in_array($selectedDate, $skipped)) {
@@ -151,52 +151,37 @@
                 return $item->effective_date === $selectedDate;
             }
 
-            $startDate = $item->pickup_date
+            $pickupDate = $item->pickup_date
                 ? \Carbon\Carbon::parse($item->pickup_date)->toDateString()
                 : $item->effective_date;
 
-            // Belum masuk tanggal mulai
-            if ($selectedDate < $startDate) {
-                return false;
-            }
-
-            // Jika bukan rutin (sekali jemput), wajib tanggalnya persis sama
-            if (!$item->is_recurring) {
-                return $startDate === $selectedDate;
-            }
-
-            // Jika rutin setiap hari (recurring_days kosong/null)
-            $days = $item->recurring_days;
-            if (empty($days)) {
-                return true;
-            }
-
-            // Jika rutin di hari tertentu (misal Senin & Kamis)
-            return in_array($selectedWeekday, array_map('intval', $days));
+            // Karena PickupController::store() sudah generate 1 baris per tanggal rutin,
+            // cukup cocokkan tanggalnya persis sama!
+            return $pickupDate === $selectedDate;
         });
 
-    $pagiCount = $activePickupsOnDate
-        ->where('detected_zone', $selectedZone)
-        ->where('detected_session', 'Sesi Pagi')
-        ->count();
-
-    $soreCount = $activePickupsOnDate
-        ->where('detected_zone', $selectedZone)
-        ->where('detected_session', 'Sesi Sore')
-        ->count();
-
-    $zoneCounts = [];
-    foreach ($allZones as $z) {
-        $zoneCounts[$z] = $activePickupsOnDate
-            ->where('detected_zone', $z)
-            ->where('detected_session', $selectedSession)
+        $pagiCount = $activePickupsOnDate
+            ->where('detected_zone', $selectedZone)
+            ->where('detected_session', 'Sesi Pagi')
             ->count();
-    }
 
-    $filteredPickups = $activePickupsOnDate
-        ->where('detected_zone', $selectedZone)
-        ->where('detected_session', $selectedSession)
-        ->values();
+        $soreCount = $activePickupsOnDate
+            ->where('detected_zone', $selectedZone)
+            ->where('detected_session', 'Sesi Sore')
+            ->count();
+
+        $zoneCounts = [];
+        foreach ($allZones as $z) {
+            $zoneCounts[$z] = $activePickupsOnDate
+                ->where('detected_zone', $z)
+                ->where('detected_session', $selectedSession)
+                ->count();
+        }
+
+        $filteredPickups = $activePickupsOnDate
+            ->where('detected_zone', $selectedZone)
+            ->where('detected_session', $selectedSession)
+            ->values();
 
         // 5. LOGIKA TITIK START KURIR DINAMIS
         $baseEcoRecycle = [
