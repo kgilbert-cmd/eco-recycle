@@ -110,7 +110,7 @@
         $pointsToOvertake = $aboveUser ? max(1, ($aboveUser->monthly_points - $myMonthlyPoints) + 10) : 0;
     @endphp
 
-    <div class="py-10 bg-[#FAF9F6] min-h-screen" style="background-color: #F7F5EE;">
+    <div class="py-10 min-h-screen">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-10">
             <!-- 1. HERO HEADER -->
             <div id="dashboard" class="scroll-mt-24 relative bg-eco-dark text-white rounded-3xl overflow-hidden shadow-lg border border-eco-sage/20">
@@ -231,7 +231,7 @@
                             <div class="relative w-full bg-eco-cream/40 overflow-hidden rounded-xl" style="height: 200px;">
                                 <img src="{{ asset('images/2.jpg') }}"
                                     alt="Eco-Cup & Reward Eco-Recycle Surabaya"
-                                    class="w-full h-full object-cover object-top opacity-95 hover:opacity-100 transition">
+                                    class="w-full h-full object-cover object-center opacity-95 hover:opacity-100 transition">
                                 <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent"></div>
                             </div>
                         </div>
